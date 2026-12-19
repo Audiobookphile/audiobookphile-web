@@ -13,14 +13,20 @@ type EventBus = Pick<Window, 'dispatchEvent'>
 /**
  * Ask every mounted shortcuts modal to toggle.
  *
- * Returns `false` when no event bus is available (server render), so callers can
- * stay free of their own `typeof window` guard and the behaviour is testable
- * without a DOM. `CustomEvent` is used rather than `Event` so a listener has a
- * place to read detail from later without changing the event name again.
+ * Returns `false` when there is no event bus (server render), so callers can stay
+ * free of their own `typeof window` guard. `CustomEvent` is used rather than
+ * `Event` so a listener has a place to read detail from later without changing
+ * the event name again.
+ *
+ * The bus is resolved from the default parameter rather than from `??` inside
+ * the body so that `null` means "no bus" and is testable independently of the
+ * environment the test happens to run in: Bun's runner has no `window` on one
+ * version and does on the next.
  */
-export function dispatchShortcutsToggle(target?: EventBus): boolean {
-  const bus = target ?? (typeof window === 'undefined' ? undefined : window)
-  if (!bus) return false
-  bus.dispatchEvent(new CustomEvent(SHORTCUTS_TOGGLE_EVENT))
+export function dispatchShortcutsToggle(
+  target: EventBus | null = typeof window === 'undefined' ? null : window
+): boolean {
+  if (!target) return false
+  target.dispatchEvent(new CustomEvent(SHORTCUTS_TOGGLE_EVENT))
   return true
 }
