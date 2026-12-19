@@ -70,7 +70,7 @@ describe('shortcuts toggle event', () => {
   })
 
   it('reports that nothing was dispatched when there is no event bus', () => {
-    // Server render and unit tests have no `window`; the trigger must not throw.
-    expect(dispatchShortcutsToggle(undefined)).toBe(typeof window !== 'undefined')
+    // Server render has no `window` and the trigger must not throw there.
+    expect(dispatchShortcutsToggle(null)).toBe(false)
   })
 })
