@@ -26,9 +26,9 @@ export default async function Page() {
     })),
   ])
 
-  const users: User[] = Array.isArray(usersResponse)
-    ? (usersResponse as unknown as User[])
-    : usersResponse?.users || []
+  // `getUsers` resolves to `{ users }`, not an array. The old `Array.isArray`
+  // branch could never run and the double assertion it guarded hid that.
+  const users: User[] = usersResponse?.users ?? []
 
   return (
     <ListeningSessionsClient

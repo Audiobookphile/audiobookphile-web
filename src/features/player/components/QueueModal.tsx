@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { Clock, GripVertical, ListMusic, Music2, Play, Trash2, X } from 'lucide-react'
+import Image from 'next/image'
 import { useCallback, useMemo, useState } from 'react'
 import { getExpandedLibraryItemAction } from '@/features/player/actions/mediaActions'
 import { type PlayerQueueItem, useMediaContext } from '@/features/player/contexts/MediaContext'
@@ -144,9 +145,19 @@ export default function QueueModal({ isOpen, onClose }: QueueModalProps) {
               <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/10 to-primary/10 p-3 shadow-lg backdrop-blur-xl">
                 {/* Cover art */}
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/40 shadow-md ring-1 ring-white/10">
-                  <img
+                  {/* `unoptimized` is deliberate. `/api/items/:id/cover` is
+                      same-origin but session-authenticated, and Next's image
+                      optimizer fetches the source server-side without the
+                      visitor's cookies -- routing this through the optimizer
+                      would 401 the cover instead of resizing it. The browser
+                      request below carries the session, so the thumbnail
+                      renders. */}
+                  <Image
                     src={`/api/items/${currentItem.libraryItemId}/cover`}
                     alt={currentItem.title}
+                    width={56}
+                    height={56}
+                    unoptimized
                     className="h-full w-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none'
@@ -271,9 +282,14 @@ export default function QueueModal({ isOpen, onClose }: QueueModalProps) {
 
                         {/* Thumbnail */}
                         <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-black/40 ring-1 ring-white/10">
-                          <img
+                          {/* Same reason as the now-playing cover above: an
+                              authed endpoint cannot go through the optimizer. */}
+                          <Image
                             src={`/api/items/${item.libraryItemId}/cover`}
                             alt={item.title}
+                            width={44}
+                            height={44}
+                            unoptimized
                             className="h-full w-full object-cover"
                             onError={(e) => {
                               (e.target as HTMLImageElement).style.display = 'none'

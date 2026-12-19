@@ -153,6 +153,16 @@ export function usePlayerHandler(): UsePlayerHandlerReturn {
   const sleepTimerFadeOutRef = useRef(settings.sleepTimerFadeOutDuration)
   sleepTimerFadeOutRef.current = settings.sleepTimerFadeOutDuration
 
+  // The equalizer is applied when a playback session starts, which happens once
+  // per book rather than on every settings change. Reading it through refs keeps
+  // `handleSessionReady` from being rebuilt -- and the session lifecycle with it
+  // -- every time the user drags an equalizer slider.
+  const equalizerPresetRef = useRef(settings.equalizerPreset)
+  equalizerPresetRef.current = settings.equalizerPreset
+
+  const volumeBoostRef = useRef(settings.volumeBoost)
+  volumeBoostRef.current = settings.volumeBoost
+
   const currentChapter = chapters.find((chapter) => chapter.start <= currentTime && chapter.end > currentTime) ?? null
   const nextChapter = chapters.find((chapter) => chapter.start > currentTime && chapter.end > currentTime) ?? null
   const previousChapter =
@@ -230,9 +240,10 @@ export function usePlayerHandler(): UsePlayerHandlerReturn {
 
       if (playerRef.current && item) {
         playerRef.current.set(item, audioTracks, hlsTranscode, session.currentTime, true)
-        playerRef.current.setEqualizerPreset(settings.equalizerPreset)
-        if (settings.volumeBoost) {
-          playerRef.current.setVolumeBoost(settings.volumeBoost)
+        playerRef.current.setEqualizerPreset(equalizerPresetRef.current)
+        const volumeBoost = volumeBoostRef.current
+        if (volumeBoost) {
+          playerRef.current.setVolumeBoost(volumeBoost)
         }
       }
     },
@@ -423,7 +434,7 @@ export function usePlayerHandler(): UsePlayerHandlerReturn {
 
   const applySmartRewindIfNeeded = useCallback(() => {
     if (!lastPausedAtRef.current || !playerRef.current) return
-    const { smartRewindEnabled = true, smartRewindSeconds = 20 } = settings
+    const { smartRewindEnabled, smartRewindSeconds } = settings
     if (!smartRewindEnabled) {
       lastPausedAtRef.current = null
       return
