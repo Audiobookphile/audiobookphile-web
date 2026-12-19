@@ -71,7 +71,12 @@ describe('uploadDurationProbe > probeAudioDuration', () => {
   it('resolves undefined without a DOM Audio implementation', async () => {
     expect(typeof Audio).toBe('undefined')
     const blob = new Blob(['x'], { type: 'audio/mpeg' })
-    await expect(probeAudioDuration(blob, 50)).resolves.toBeUndefined()
+    // Awaited into a value rather than through `expect(...).resolves`:
+    // the matcher's return type is `void` in the Bun the CI runner resolves
+    // (a newer canary than the local toolchain pins), and `await` on it is
+    // reported as an await of a non-promise there but not here.
+    const probed = await probeAudioDuration(blob, 50)
+    expect(probed).toBeUndefined()
   })
 })
 
