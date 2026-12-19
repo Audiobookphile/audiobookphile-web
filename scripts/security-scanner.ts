@@ -136,8 +136,10 @@ const ACCEPTED_ADVISORIES = new Set<string>([
   'GHSA-hp3w-g68c-fv3c', // sprintf-js@1.0.3 -- no patched 1.x exists
   'GHSA-7pqw-9j4j-h8q3', // extract-zip@2.0.1 -- no patched release exists
   'GHSA-jmr9-qjv8-65gv', // extract-zip@2.0.1 -- no patched release exists
-  'GHSA-3g3m-2fjr-6pw4', // glob@13.0.6 -- @sentry/bundler-plugin-core build-time tooling only
-  'GHSA-g3hv-75wg-m249', // minimatch@10.2.6 -- @sentry/bundler-plugin-core build-time tooling only
+  // glob@13.x and minimatch@10.x used to be accepted here as build-time-only
+  // tooling. They are not accepted any more: the `glob` override moves the whole
+  // tree to 14.x, which brings a patched minimatch with it, and neither advisory
+  // can be reached while that holds.
   'GHSA-27r3-jxmh-p828', // body-parser@1.20.6 -- @lhci/cli dev-only test harness
   'GHSA-mrhx-c7xc-m3w5', // zod@3 in @modelcontextprotocol/server -- no v3 patch exists; direct zod is upgraded
 ])
@@ -239,7 +241,19 @@ const queryOsv = async (packages: ScanPackage[]): Promise<OsvHit[]> => {
  * said "at least 3.3.18" would have waved them through.
  */
 const SECURITY_FLOORS: { name: string; ranges: string[]; reason: string }[] = [
-  { name: 'dompurify', ranges: ['>=3.4.17'], reason: 'XSS in IN_PLACE mode' },
+  { name: 'dompurify', ranges: ['>=3.5.0'], reason: 'SAFE_FOR_TEMPLATES bypass: nested <form> and orphaned end tags' },
+  {
+    name: 'glob',
+    ranges: ['>=14.0.6'],
+    reason: 'ignore-pattern limits not applied to brace expansion, absolute ignore bypassed under a braced root',
+  },
+  {
+    name: 'minimatch',
+    ranges: ['>=3.1.5 <4.0.0', '>=5.1.7 <6.0.0', '>=11.0.8'],
+    reason: 'escape() matches more or less than the literal input, unbounded pattern-cache growth',
+  },
+  { name: 'terser', ranges: ['>=5.51.3'], reason: 'input source-map sourcesContent leaks source code' },
+  { name: 'ws', ranges: ['>=8.23.0'], reason: 'memory exhaustion via unbounded automatic pong responses' },
   { name: 'undici', ranges: ['>=8.12.2'], reason: 'DoS and TLS advisories' },
   { name: 'lodash', ranges: ['>=4.18.1'], reason: 'code injection via _.template' },
   { name: 'follow-redirects', ranges: ['>=1.16.3'], reason: 'credential stripping bypass' },
