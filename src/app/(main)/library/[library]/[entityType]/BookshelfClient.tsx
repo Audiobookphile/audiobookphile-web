@@ -544,7 +544,11 @@ export default function BookshelfClient({ entityType }: BookshelfClientProps) {
         onToggleSelectAll={handleToggleSelectAll}
         onClearSelection={handleClearSelection}
         onUpdateSuccess={() => {
-          reconcilePagesAfterUpdate()
+          // `reconcilePagesAfterUpdate` refetches pages in the background. The
+          // bar dismisses as soon as the mutation returns and has nothing to
+          // wait for, so the promise is deliberately not awaited -- `void`
+          // says that out loud instead of leaving it floating.
+          void reconcilePagesAfterUpdate()
         }}
       />
     </div>

@@ -3,7 +3,7 @@
 import { BookOpen, ChevronLeft, ChevronRight, ChevronsUpDown, Folder, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LibraryFilesTable from '@/features/library/components/LibraryFilesTable'
 import { useLibrary } from '@/features/library/contexts/LibraryContext'
 import { useItemPageSocket } from '@/features/library/hooks/useItemPageSocket'
@@ -52,7 +52,13 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
   const podcastAuthor = metadata && 'author' in metadata ? metadata.author : undefined
   const subtitle = metadata && 'subtitle' in metadata ? metadata.subtitle : undefined
   const bookAuthors = metadata && 'authors' in metadata && Array.isArray(metadata.authors) ? metadata.authors : []
-  const bookSeries = metadata && 'series' in metadata && Array.isArray(metadata.series) ? metadata.series : []
+  // Memoised because the `[]` fallback is a fresh array on every render, and the
+  // series-continuity effect below depends on this value: without it the effect
+  // re-runs on every keystroke anywhere in the item page.
+  const bookSeries = useMemo(
+    () => (metadata && 'series' in metadata && Array.isArray(metadata.series) ? metadata.series : []),
+    [metadata]
+  )
   const description = metadata && 'description' in metadata ? metadata.description : undefined
 
   interface SeriesContinuityBook {

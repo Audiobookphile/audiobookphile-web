@@ -82,9 +82,13 @@ export default function LibraryItemDetails({ libraryItem }: LibraryItemDetailsPr
   const duration = getLibraryItemDuration(libraryItem)
   const size = libraryItem.media?.size || 0
 
-  const audioFiles = isBook ? (libraryItem.media as BookMedia)?.audioFiles : undefined
+  // Narrowed on the `mediaType` discriminant instead of asserted: `audioFiles`
+  // and `numAudioFiles` exist on BookMedia and not on PodcastMedia, so the cast
+  // this replaces had to be maintained by hand on every type change.
+  const bookMedia = libraryItem.mediaType === 'book' ? libraryItem.media : null
+  const audioFiles = bookMedia?.audioFiles
   const firstAudioFile = audioFiles?.[0]
-  const audioFilesCount = (libraryItem.media as BookMedia)?.numAudioFiles || audioFiles?.length || 0
+  const audioFilesCount = bookMedia?.numAudioFiles || audioFiles?.length || 0
 
   return (
     <div className="mt-6 flex flex-col gap-1 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xl">
