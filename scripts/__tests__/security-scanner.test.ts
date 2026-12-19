@@ -66,7 +66,11 @@ describe('security scanner', () => {
     // The real resolved set. Every one of these was checked against the OSV
     // database, so the scanner has to agree.
     const advisories = await scan([
-      { name: 'dompurify', version: '3.4.17' },
+      { name: 'dompurify', version: '3.5.1' },
+      { name: 'glob', version: '14.0.9' },
+      { name: 'minimatch', version: '11.0.13' },
+      { name: 'terser', version: '5.51.4' },
+      { name: 'ws', version: '8.23.2' },
       { name: 'undici', version: '8.12.2' },
       { name: 'lodash', version: '4.18.1' },
       { name: 'follow-redirects', version: '1.16.3' },
