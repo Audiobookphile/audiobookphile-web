@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { PlayerHandlerControls, PlayerHandlerState } from '@/features/player/hooks/usePlayerHandler'
 import { VOLUME_HOTKEY_STEP } from '@/features/player/lib/constants'
 import { shouldDeferToFocusedElement } from '@/features/player/lib/hotkeyScope'
+import { dispatchShortcutsToggle } from '@/features/player/lib/shortcutEvents'
 
 export interface AudioPlayerHotkeyActions {
   onToggleBookmarks?: () => void
@@ -119,8 +120,8 @@ export function useAudioPlayerHotkeys(
           if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) {
             if (actions?.onToggleShortcuts) {
               actions.onToggleShortcuts()
-            } else if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('audiobookphile:toggle-shortcuts'))
+            } else {
+              dispatchShortcutsToggle()
             }
             break
           }
