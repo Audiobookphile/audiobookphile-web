@@ -1,7 +1,8 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Activity, Search, Settings, Upload } from 'lucide-react'
+import { Activity, Keyboard, Search, Settings, Upload } from 'lucide-react'
+import { dispatchShortcutsToggle } from '@/features/player/lib/shortcutEvents'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useState } from 'react'
@@ -131,6 +132,18 @@ export default function AppBar({ libraries, currentLibraryId }: AppBarProps) {
 
           <div className="flex items-center gap-1.5 border-s border-white/10 ps-2 md:ps-4">
             <NotificationWidget />
+
+            <Tooltip text="Keyboard shortcuts (?)" position="bottom">
+              <IconBtn
+                borderless
+                ariaLabel="Keyboard shortcuts"
+                onClick={() => {
+                  dispatchShortcutsToggle()
+                }}
+                className="hidden text-foreground/70 hover:text-foreground md:inline-flex"
+                icon={Keyboard}
+              />
+            </Tooltip>
 
             {userCanUpload && (
               <Tooltip text={t('ButtonUpload')} position="bottom">

@@ -16,6 +16,7 @@ import { useGlobalToast } from '@/shared/contexts/ToastContext'
 import { useUser } from '@/shared/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/shared/hooks/useTypeSafeTranslations'
 import { downloadLibraryItem } from '@/shared/lib/download'
+import { buildLibraryItemUrl, copyTextToClipboard } from '@/shared/lib/item-links'
 import type { ConfirmState } from '@/shared/widgets/ConfirmDialog'
 import type { EReaderDevice, LibraryItem, MediaItemShare, MediaProgress, PodcastEpisode } from '@/types/api'
 import { MediaCardMoreMenuItem } from './MediaCardMoreMenu'
@@ -186,6 +187,17 @@ export function useMediaCardActions({
         setPlaylistsModalOpen(true)
       } else if (action === 'openShare') {
         setShareModalOpen(true)
+      } else if (action === 'copyLink') {
+        // The clipboard write is asynchronous and can be refused (insecure
+        // context, denied permission), so the toast reports what actually
+        // happened instead of assuming the copy landed.
+        const link = buildLibraryItemUrl({ libraryId: libraryItem.libraryId, itemId: libraryItem.id })
+        startTransition(async () => {
+          const copied = await copyTextToClipboard(link)
+          showToast(copied ? t('ToastCopiedLink') : t('ToastCopyLinkFailed'), {
+            type: copied ? 'success' : 'error',
+          })
+        })
       } else if (action === 'openRssFeed') {
         setRssFeedModalOpen(true)
       } else if (action === 'showMatchModal') {
@@ -353,6 +365,11 @@ export function useMediaCardActions({
           })
         }
       }
+
+      items.push({
+        text: t('LabelCopyItemLink'),
+        func: 'copyLink',
+      })
 
       const ebookFormat = (media as { ebookFormat?: string }).ebookFormat
       if (ebookFormat && ereaderDevices?.length) {

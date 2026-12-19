@@ -6,6 +6,7 @@ import type { UsePlayerHandlerReturn } from '@/features/player/hooks/usePlayerHa
 import { useGlobalToast } from '@/shared/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/shared/hooks/useTypeSafeTranslations'
 import { getServerBaseUrl } from '@/shared/lib/api/base'
+import { copyTextToClipboard } from '@/shared/lib/item-links'
 import { apiFetch } from '@/shared/lib/api/browser'
 import { secondsToTimestamp } from '@/shared/lib/datefns'
 import { mergeClasses } from '@/shared/lib/merge-classes'
@@ -100,20 +101,21 @@ export default function BookmarksModal({
   }, [playerHandler.state.currentTime])
 
   const handleShareBookmark = useCallback(
-    (bm: BookmarkItem) => {
+    async (bm: BookmarkItem) => {
       if (typeof window === 'undefined') return
-      try {
-        const url = new URL(window.location.href)
-        const timeSec = Math.round(bm.time_pos / 1000)
-        url.searchParams.set('t', timeSec.toString())
-        navigator.clipboard?.writeText(url.toString())
-        showToast(
-          `${t('ButtonCopiedToClipboard')} (${bm.title || secondsToTimestamp(timeSec)})`,
-          { type: 'success' }
-        )
-      } catch (err) {
-        console.error('[BookmarksModal] Failed to copy bookmark link', err)
+      const timeSec = Math.round(bm.time_pos / 1000)
+      const url = new URL(window.location.href)
+      url.searchParams.set('t', timeSec.toString())
+
+      // Await the clipboard write before claiming it worked: it can be refused
+      // (insecure context, denied permission) and the old code toasted success
+      // regardless.
+      const copied = await copyTextToClipboard(url.toString())
+      if (!copied) {
+        showToast(t('ToastCopyLinkFailed'), { type: 'error' })
+        return
       }
+      showToast(`${t('ButtonCopiedToClipboard')} (${bm.title || secondsToTimestamp(timeSec)})`, { type: 'success' })
     },
     [showToast, t]
   )
@@ -510,7 +512,7 @@ export default function BookmarksModal({
                     <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => handleShareBookmark(bm)}
+                        onClick={() => void handleShareBookmark(bm)}
                         className="rounded p-1 text-foreground-muted/60 transition-colors hover:text-primary cursor-pointer"
                         title="Copy timestamp link"
                         aria-label="Copy timestamp link"

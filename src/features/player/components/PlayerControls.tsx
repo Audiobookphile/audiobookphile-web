@@ -4,6 +4,7 @@ import { Bookmark, Keyboard, List, ListMusic, Pause, Play, RotateCcw, RotateCw, 
 import { useEffect, useState } from 'react'
 import { useMediaContext } from '@/features/player/contexts/MediaContext'
 import type { UsePlayerHandlerReturn } from '@/features/player/hooks/usePlayerHandler'
+import { dispatchShortcutsToggle } from '@/features/player/lib/shortcutEvents'
 import { useGlobalToast } from '@/shared/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/shared/hooks/useTypeSafeTranslations'
 import { PlayerState } from '@/types/api'
@@ -278,9 +279,7 @@ export function PlayerRightControls({ playerHandler, onClose }: PlayerRightContr
             borderless
             className="hidden p-1.5 text-foreground/60 transition-colors hover:text-foreground sm:inline-flex"
             onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('audiobookphile:toggle-shortcuts'))
-              }
+              dispatchShortcutsToggle()
             }}
             ariaLabel="Keyboard shortcuts"
             icon={Keyboard}
