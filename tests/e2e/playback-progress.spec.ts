@@ -32,6 +32,7 @@ import {
   dismissPlayerIfOpen,
   gotoStable,
   openPlayableItemPage,
+  resolveShelfPath,
   startPlayback,
 } from './helpers/playableItem'
 
@@ -210,10 +211,11 @@ test('the shelf is honest: it advertises some playable books and streams nothing
     if (/\/file\/|playbackSession|\/stream/.test(u) && !/\/cover/.test(u)) streamRequests.push(u)
   })
 
-  await gotoStable(adminPage, '/library/books')
-  await adminPage.locator('.group.h-full').first().waitFor({ state: 'visible', timeout: 60_000 })
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, shelf)
+  await adminPage.locator('.group.h-full:visible').first().waitFor({ state: 'visible', timeout: 60_000 })
 
-  const cards = adminPage.locator('.group.h-full')
+  const cards = adminPage.locator('.group.h-full:visible')
   const count = await cards.count()
   expect(count, 'the shelf rendered no cards at all').toBeGreaterThan(0)
 

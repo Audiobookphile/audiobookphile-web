@@ -154,10 +154,11 @@ export default function MediaPlayerContainer() {
             }}
           />
 
-          {/* Main 3-Column Studio Audio Layout */}
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+          {/* Main Studio Audio Layout: wrapped stack on small screens, balanced 3-column grid from xl up so the
+              transport sits on the exact centre of the bar regardless of title length */}
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-1 sm:gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:items-center xl:gap-x-6">
             {/* Left Column: Cover & Book Metadata */}
-            <div className="flex min-w-0 max-w-[200px] items-center gap-2.5 sm:max-w-[260px] lg:max-w-[320px] shrink-0">
+            <div className="order-1 flex min-w-0 max-w-[260px] flex-1 items-center gap-2.5 lg:max-w-[320px] xl:order-none xl:max-w-[320px] xl:justify-self-start">
               <Link
                 href={`/library/${streamLibraryItem.libraryId}/item/${streamLibraryItem.id}`}
                 className="group relative shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15 transition-all duration-300 hover:scale-105 hover:ring-white/30"
@@ -220,17 +221,21 @@ export default function MediaPlayerContainer() {
               </div>
             </div>
 
-            {/* Center Column: Transport Controls & Scrubber */}
-            <div className="flex min-w-0 flex-1 max-w-2xl flex-col items-center justify-center gap-0.5 px-1 sm:px-2">
+            {/* Center Column: Transport Controls (centred in the bar from xl up) */}
+            <div className="order-3 flex w-full min-w-0 items-center justify-center gap-0.5 px-1 sm:px-2 xl:order-none xl:w-auto xl:px-0">
               <PlayerTransportControls playerHandler={playerHandler} />
-              <div className="w-full">
-                <PlayerTrackBar playerHandler={playerHandler} />
-              </div>
             </div>
 
             {/* Right Column: Audio Utilities & Dismiss */}
-            <div className="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
+            <div className="order-2 flex shrink-0 items-center justify-end gap-1 sm:gap-2 xl:order-none">
               <PlayerRightControls playerHandler={playerHandler} onClose={clearStreamMedia} />
+            </div>
+
+            {/* Scrubber: its own row at every breakpoint, centred and capped so the seek target stays precise */}
+            <div className="order-4 mt-0.5 w-full xl:col-span-3">
+              <div className="mx-auto w-full max-w-3xl">
+                <PlayerTrackBar playerHandler={playerHandler} />
+              </div>
             </div>
           </div>
         </motion.div>
