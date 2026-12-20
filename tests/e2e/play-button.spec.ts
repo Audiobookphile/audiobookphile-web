@@ -21,7 +21,14 @@
  * fixture.
  */
 import { expect, test } from './fixtures'
-import { dismissPlayerIfOpen, findPlayableCard, gotoStable, playerPanel, startPlayback } from './helpers/playableItem'
+import {
+  dismissPlayerIfOpen,
+  findPlayableCard,
+  gotoStable,
+  playerPanel,
+  resolveShelfPath,
+  startPlayback,
+} from './helpers/playableItem'
 
 // The player chrome has pre-existing WCAG findings; this spec is about
 // behaviour, not a11y.
@@ -30,13 +37,14 @@ test.use({ axeEnabled: false })
 test.describe.configure({ mode: 'serial' })
 
 test('a playable book on the shelf mounts the player when Play is clicked', async ({ adminPage }) => {
-  await gotoStable(adminPage, '/library/books')
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, shelf)
 
   // The shelf renders client-side, so wait for content rather than counting
   // immediately after domcontentloaded.
   await expect(
-    adminPage.locator('.group.h-full').first(),
-    'No cards rendered on /library/books after waiting'
+    adminPage.locator('.group.h-full:visible').first(),
+    `No cards rendered on ${shelf} after waiting`
   ).toBeVisible({ timeout: 60_000 })
 
   // Regression guard #1: at least one card must offer Play. Zero here means
@@ -56,12 +64,13 @@ test('a playable book on the shelf mounts the player when Play is clicked', asyn
 })
 
 test('the item page cover overlay Play button starts playback', async ({ adminPage }) => {
-  await gotoStable(adminPage, '/library/books')
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, shelf)
 
   // Reach a real item page the way a user does: click a card. This also
   // guarantees we land on an item the shelf actually renders.
-  const cards = adminPage.locator('.group.h-full')
-  await expect(cards.first(), 'No cards rendered on /library/books after waiting').toBeVisible({ timeout: 60_000 })
+  const cards = adminPage.locator('.group.h-full:visible')
+  await expect(cards.first(), `No cards rendered on ${shelf} after waiting`).toBeVisible({ timeout: 60_000 })
   // Derive the item id from the card's own cover URL
   // (`/api/items/<uuid>/cover`) rather than clicking the card: once Play works
   // the hover overlay puts a pointer-events-auto button over the middle of the
@@ -113,10 +122,11 @@ test('the item page cover overlay Play button starts playback', async ({ adminPa
 })
 
 test('the item page Play button becomes Pause while playing', async ({ adminPage }) => {
-  await gotoStable(adminPage, '/library/books')
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, shelf)
 
-  const cards = adminPage.locator('.group.h-full')
-  await expect(cards.first(), 'No cards rendered on /library/books after waiting').toBeVisible({ timeout: 60_000 })
+  const cards = adminPage.locator('.group.h-full:visible')
+  await expect(cards.first(), `No cards rendered on ${shelf} after waiting`).toBeVisible({ timeout: 60_000 })
   // Derive the item id from the card's own cover URL
   // (`/api/items/<uuid>/cover`) rather than clicking the card: once Play works
   // the hover overlay puts a pointer-events-auto button over the middle of the
