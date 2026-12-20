@@ -10,6 +10,7 @@
  * Requires PLAYWRIGHT_ADMIN_* credentials; the fixture fails closed when absent.
  */
 import { expect, test } from './fixtures'
+import { resolveShelfPath } from './helpers/playableItem'
 
 // Resilience suite targets render crashes / recovery, not a11y regressions.
 // The auto-axe fixture is disabled here so pre-existing WCAG issues on the
@@ -33,11 +34,14 @@ async function expectNoErrorBoundary(page: import('@playwright/test').Page) {
 }
 
 test.describe('library resilience', () => {
-  test('/library/books renders shelves without error boundary', async ({ adminPage }) => {
+  test('the default shelf renders without error boundary', async ({ adminPage }) => {
     const pageErrors: string[] = []
     adminPage.on('pageerror', (err) => pageErrors.push(err.message))
 
-    await gotoStable(adminPage, '/library/books')
+    // The shelf URL is the library's own slug (e.g. /library/public-domain-classics),
+    // not a fixed "books" segment: ask the app where the default shelf is.
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, shelf)
 
     await expectNoErrorBoundary(adminPage)
     await expect(adminPage.locator('body')).toBeVisible()
@@ -51,12 +55,14 @@ test.describe('library resilience', () => {
       if (res.status() >= 500) uuidErrors.push(`${res.status()} ${res.url()}`)
     })
 
+    const shelf = await resolveShelfPath(adminPage)
+    const shelfSegment = shelf.split('/').pop() ?? ''
     for (const path of [
-      '/library/books/items',
-      '/library/books/series',
-      '/library/books/authors',
-      '/library/books/collections',
-      '/library/books/playlists',
+      `${shelf}/items`,
+      `${shelf}/series`,
+      `${shelf}/authors`,
+      `${shelf}/collections`,
+      `${shelf}/playlists`,
     ]) {
       await gotoStable(adminPage, path)
       await expectNoErrorBoundary(adminPage)
@@ -64,16 +70,17 @@ test.describe('library resilience', () => {
 
     // Series detail (slug library + series id) — historically 500'd when the
     // raw slug was passed as libraryId to getSeries/getLibraryItems.
-    const seriesLink = adminPage.locator('a[href*="/library/books/series/"]').first()
+    const seriesLink = adminPage.locator(`a[href*="${shelf}/series/"]`).first()
     if (await seriesLink.count()) {
       await seriesLink.click()
       await adminPage.waitForLoadState('load', { timeout: 15_000 }).catch(() => {})
       await expectNoErrorBoundary(adminPage)
-      expect(adminPage.url()).toContain('/library/books/series/')
+      expect(adminPage.url()).toContain(`${shelf}/series/`)
     }
 
     expect(uuidErrors.filter((line) => line.includes('invalid input syntax'))).toEqual([])
-    expect(uuidErrors.filter((line) => /\/libraries\/books\//.test(line))).toEqual([])
+    // The slug must never be handed to the backend as a library id.
+    expect(uuidErrors.filter((line) => line.includes(`/libraries/${shelfSegment}/`))).toEqual([])
   })
 
   test('filter data with missing arrays does not crash bookshelf', async ({ adminPage }) => {
@@ -96,7 +103,8 @@ test.describe('library resilience', () => {
       })
     })
 
-    await gotoStable(adminPage, '/library/books/items')
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, `${shelf}/items`)
     await expectNoErrorBoundary(adminPage)
   })
 
@@ -117,11 +125,12 @@ test.describe('library resilience', () => {
       })
     })
 
-    await gotoStable(adminPage, '/library/books')
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, shelf)
     await expectNoErrorBoundary(adminPage)
 
     // Soft-navigate to force client RSC fetch through the route handler.
-    const itemsLink = adminPage.locator('a[href*="/library/books/items"]').first()
+    const itemsLink = adminPage.locator(`a[href*="${shelf}/items"]`).first()
     if (await itemsLink.count()) {
       await itemsLink.click()
       await adminPage.waitForLoadState('load', { timeout: 15_000 }).catch(() => {})
@@ -150,15 +159,16 @@ test.describe('library resilience', () => {
       await route.continue()
     })
 
-    await gotoStable(adminPage, '/library/books')
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, shelf)
 
     // If the error boundary rendered, recovery must leave the route.
     const heading = adminPage.getByRole('heading', { name: ERROR_HEADING })
     if (await heading.count()) {
       await expect(adminPage.getByRole('button', { name: 'Try Again' })).toBeVisible()
       await adminPage.getByRole('button', { name: 'Go Home' }).click()
-      await adminPage.waitForURL((url) => !url.pathname.includes('/library/books'), { timeout: 15_000 })
-      expect(adminPage.url()).not.toContain('/library/books')
+      await adminPage.waitForURL((url) => !url.pathname.startsWith(shelf), { timeout: 15_000 })
+      expect(new URL(adminPage.url()).pathname.startsWith(shelf)).toBe(false)
     } else {
       // Crash is fixed for this payload — page still healthy.
       await expectNoErrorBoundary(adminPage)
@@ -186,7 +196,8 @@ test.describe('library resilience', () => {
   test('library controls render real icons and cover sizing stays usable at boundaries', async ({ adminPage }) => {
     test.setTimeout(90_000)
 
-    await gotoStable(adminPage, '/library/books/items')
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, `${shelf}/items`)
     await expectNoErrorBoundary(adminPage)
 
     const moreButton = adminPage.locator('button[aria-label="More options"]:visible').first()
@@ -220,7 +231,8 @@ test.describe('library resilience', () => {
   })
 
   test('admin edit pen exposes delete with confirm and cancel is non-destructive', async ({ adminPage }) => {
-    await gotoStable(adminPage, '/library/books/items')
+    const shelf = await resolveShelfPath(adminPage)
+    await gotoStable(adminPage, `${shelf}/items`)
     await expectNoErrorBoundary(adminPage)
 
     const firstCard = adminPage.locator('[cy-id="MediaCard"]').first()

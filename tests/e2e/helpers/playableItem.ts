@@ -40,6 +40,45 @@ export async function dismissPlayerIfOpen(page: Page): Promise<void> {
 }
 
 /**
+ * Rewinds to the start when the saved position is the end of the track.
+ *
+ * An account whose progress on an item is at 100% resumes at `duration`:
+ * playback plays for a fraction of a second, fires `ended`, and the player
+ * moves to FINISHED and unmounts the `<audio>` element. That is correct
+ * behaviour for a finished book, but every spec that asserts "the playhead is
+ * still advancing" then fails for a reason that has nothing to do with the
+ * player. Rewinding makes the test independent of the account's saved state.
+ */
+export async function rewindIfResumingAtEnd(page: Page): Promise<void> {
+  const audio = audioElement(page)
+  // Duration is NaN until metadata loads; give it a moment.
+  const read = async (): Promise<{ currentTime: number; duration: number } | null> =>
+    audio
+      .evaluate((el) => {
+        const a = el as HTMLAudioElement
+        return Number.isFinite(a.duration) && a.duration > 0
+          ? { currentTime: a.currentTime, duration: a.duration }
+          : null
+      })
+      .catch(() => null)
+
+  let state: { currentTime: number; duration: number } | null = null
+  for (let i = 0; i < 20 && !state; i++) {
+    await page.waitForTimeout(250)
+    state = await read()
+  }
+  if (!state) return
+  // 10s of runway is plenty for the advance-and-keep-advancing assertions.
+  if (state.duration - state.currentTime > 10) return
+
+  const slider = page.getByRole('slider', { name: 'Playback position' }).first()
+  const box = await slider.boundingBox().catch(() => null)
+  if (!box) return
+  await page.mouse.click(box.x + 3, box.y + box.height / 2)
+  await page.waitForTimeout(600)
+}
+
+/**
  * Starts playback and waits for the player to mount.
  *
  * Starting playback is a server round trip: the Play button asks the
@@ -95,6 +134,7 @@ export async function startPlayback(
       if (!hasAudio) {
         throw new Error('the player panel mounted but no <audio> element was ever created, so nothing can decode')
       }
+      await rewindIfResumingAtEnd(page)
       return
     }
 
@@ -116,7 +156,10 @@ export async function startPlayback(
  * it together with the Play button that proved it.
  */
 export async function findPlayableCard(page: Page): Promise<{ itemId: string; playButton: Locator }> {
-  const cards = page.locator('.group.h-full')
+  // `:visible` matters: the shelf renders one zero-height `.group.h-full` row
+  // ahead of the real cards, so `.first()` on the bare class picks an element
+  // with no box and every assertion on it fails as "hidden" on mobile.
+  const cards = page.locator('.group.h-full:visible')
   const count = await cards.count()
   for (let i = 0; i < count; i++) {
     const card = cards.nth(i)
@@ -132,20 +175,55 @@ export async function findPlayableCard(page: Page): Promise<{ itemId: string; pl
 }
 
 /**
- * Walks the real user path to an item page for a book that has audio:
- * /library/books -> find a playable card -> the item's own page.
+ * Resolves the signed-in user's default bookshelf path, e.g.
+ * `/library/public-domain-classics`.
  *
- * Returns the item id. The library segment is read from the current URL rather
- * than hardcoded, so this keeps working if the shelf moves.
+ * The shelf segment is the library's own slug, not a fixed `books` word, so a
+ * hardcoded `/library/books` only works on an instance whose library happens to
+ * be named "Books" -- everywhere else it falls through to `/login` and every
+ * spec in this file fails on the login page before reaching a player. `/library`
+ * redirects to the user's default library, so ask the app for the path instead
+ * of guessing it.
+ */
+export async function resolveShelfPath(page: Page): Promise<string> {
+  // A hard navigation on a Supabase session that is mid-refresh can come back
+  // as a redirect to /login (token rotation invalidates the older copy), which
+  // has nothing to do with the shelf. Retry before calling it a missing
+  // default library -- the second attempt runs after the refresh has landed.
+  let path = ''
+  for (let attempt = 0; attempt < 3; attempt++) {
+    // `/library` answers with a redirect, and WebKit rejects the goto that the
+    // redirect lands on ("interrupted by another navigation"). The redirect is
+    // the point, so swallow it and read the URL we ended up on.
+    await gotoStable(page, '/library').catch(() => {})
+    await page.waitForURL((url) => /^\/library\/[^/]+\/?$/.test(url.pathname), { timeout: 30_000 }).catch(() => {})
+    path = new URL(page.url()).pathname.replace(/\/+$/, '')
+    if (/^\/library\/[^/]+$/.test(path)) return path
+    await page.waitForTimeout(1_500)
+  }
+  throw new Error(
+    `/library did not resolve to a shelf (landed on ${path || 'an unknown URL'} after 3 attempts): ` +
+      `either the signed-in user has no default library, or the session was dropped mid-run`
+  )
+}
+
+/**
+ * Walks the real user path to an item page for a book that has audio:
+ * the default shelf -> find a playable card -> the item's own page.
+ *
+ * Returns the item id. The shelf path is resolved from the app rather than
+ * hardcoded, and the library segment is read back from the current URL, so this
+ * keeps working when the library is renamed or the shelf moves.
  */
 export async function openPlayableItemPage(page: Page): Promise<string> {
-  await gotoStable(page, '/library/books')
+  const shelf = await resolveShelfPath(page)
+  await gotoStable(page, shelf)
   await page
-    .locator('.group.h-full')
+    .locator('.group.h-full:visible')
     .first()
     .waitFor({ state: 'visible', timeout: 60_000 })
     .catch(() => {
-      throw new Error('No cards rendered on /library/books after waiting')
+      throw new Error(`No cards rendered on ${shelf} after waiting`)
     })
 
   const { itemId } = await findPlayableCard(page)

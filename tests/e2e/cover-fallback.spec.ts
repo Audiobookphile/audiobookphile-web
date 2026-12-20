@@ -26,7 +26,7 @@
  * the URL the card navigates to.
  */
 import { expect, test } from './fixtures'
-import { audioElement, gotoStable } from './helpers/playableItem'
+import { audioElement, gotoStable, resolveShelfPath } from './helpers/playableItem'
 
 test.use({ axeEnabled: false })
 
@@ -77,7 +77,8 @@ async function findCoverlessCard(page: import('@playwright/test').Page) {
 }
 
 test('a book with no cover art never requests the cover endpoint', async ({ adminPage }) => {
-  await gotoStable(adminPage, '/library/books/items')
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, `${shelf}/items`)
   await adminPage.locator('[cy-id="MediaCard"]').first().waitFor({ state: 'visible', timeout: 60_000 })
 
   const { card } = await findCoverlessCard(adminPage)
@@ -112,7 +113,8 @@ test('a book with no cover art never requests the cover endpoint', async ({ admi
 })
 
 test('a book with no cover art shows the placeholder, not a broken image', async ({ adminPage }) => {
-  await gotoStable(adminPage, '/library/books/items')
+  const shelf = await resolveShelfPath(adminPage)
+  await gotoStable(adminPage, `${shelf}/items`)
   await adminPage.locator('[cy-id="MediaCard"]').first().waitFor({ state: 'visible', timeout: 60_000 })
 
   const { card } = await findCoverlessCard(adminPage)

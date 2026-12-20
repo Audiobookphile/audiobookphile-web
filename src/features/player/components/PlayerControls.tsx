@@ -220,10 +220,14 @@ export function PlayerRightControls({ playerHandler, onClose }: PlayerRightContr
         <PlaybackRateWidget playerHandler={playerHandler} />
 
         {/* Sleep timer widget */}
-        <SleepTimerWidget playerHandler={playerHandler} />
+        <div className="hidden md:block">
+          <SleepTimerWidget playerHandler={playerHandler} />
+        </div>
 
         {/* Speech clarity & voice boost equalizer widget */}
-        <EqualizerWidget playerHandler={playerHandler} />
+        <div className="hidden md:block">
+          <EqualizerWidget playerHandler={playerHandler} />
+        </div>
 
         {/* Chapters modal trigger */}
         {chapters.length > 0 && (
@@ -231,7 +235,7 @@ export function PlayerRightControls({ playerHandler, onClose }: PlayerRightContr
             <IconBtn
               size="custom"
               borderless
-              className="p-1.5 text-foreground/60 transition-colors hover:text-foreground"
+              className="hidden p-1.5 text-foreground/60 transition-colors hover:text-foreground md:inline-flex"
               onClick={() => setIsChaptersModalOpen(true)}
               ariaLabel={t('LabelViewChapters')}
               icon={List}
@@ -244,7 +248,7 @@ export function PlayerRightControls({ playerHandler, onClose }: PlayerRightContr
           <IconBtn
             size="custom"
             borderless
-            className="p-1.5 text-foreground/60 transition-colors hover:text-foreground"
+            className="hidden p-1.5 text-foreground/60 transition-colors hover:text-foreground md:inline-flex"
             onClick={() => setIsBookmarksModalOpen(true)}
             ariaLabel={t('LabelViewBookmarks') || 'View bookmarks'}
             icon={Bookmark}
@@ -254,7 +258,7 @@ export function PlayerRightControls({ playerHandler, onClose }: PlayerRightContr
 
         {/* Up Next / Playback Queue trigger */}
         <Tooltip text={t('LabelViewQueue') || 'Playback Queue (Q)'} position="top">
-          <div className="relative">
+          <div className="relative hidden md:block">
             <IconBtn
               size="custom"
               borderless
