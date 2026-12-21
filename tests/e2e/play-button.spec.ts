@@ -28,6 +28,8 @@ import {
   playerPanel,
   resolveShelfPath,
   startPlayback,
+  waitForHydration,
+  waitForShelfCards,
 } from './helpers/playableItem'
 
 // The player chrome has pre-existing WCAG findings; this spec is about
@@ -46,6 +48,9 @@ test('a playable book on the shelf mounts the player when Play is clicked', asyn
     adminPage.locator('.group.h-full:visible').first(),
     `No cards rendered on ${shelf} after waiting`
   ).toBeVisible({ timeout: 60_000 })
+  // Cards arrive in batches: wait for a quorum before scanning, or WebKit can
+  // race the scan against the first card alone.
+  await waitForShelfCards(adminPage)
 
   // Regression guard #1: at least one card must offer Play. Zero here means
   // shelf items have stopped advertising playability again (the numTracks=0
@@ -149,6 +154,9 @@ test('the item page Play button becomes Pause while playing', async ({ adminPage
   await dismissPlayerIfOpen(adminPage)
 
   await expect(adminPage.getByRole('button', { name: 'Play', exact: true }).first()).toBeVisible({ timeout: 90_000 })
+  // The button is server-rendered: wait until React has attached its handler,
+  // or the click is a no-op on WebKit where hydration lags first paint.
+  await waitForHydration(adminPage)
   await adminPage.getByRole('button', { name: 'Play', exact: true }).first().click()
 
   // A control that stays "Play" after starting playback is the signature of a
