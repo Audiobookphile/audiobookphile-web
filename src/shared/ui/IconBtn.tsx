@@ -51,6 +51,7 @@ interface IconBtnProps {
   'aria-label'?: string
   'aria-checked'?: boolean
   'aria-expanded'?: boolean
+  'aria-haspopup'?: boolean | 'false' | 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
   'aria-hidden'?: boolean
   'aria-describedby'?: string
   'aria-labelledby'?: string
