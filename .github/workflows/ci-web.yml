@@ -136,3 +136,41 @@ jobs:
       - name: Host Pressure Postmortem
         if: always() && vars.CI_RUNNER != ''
         run: ./scripts/host-pressure.sh --report
+
+  # The guest surface (login, privacy, terms, support, guest redirects) is the
+  # one part of the Playwright suite that needs no live instance: an app and a
+  # placeholder Supabase URL are enough. It therefore runs on every PR, unlike
+  # the authenticated e2e suite which only runs after a deploy. See
+  # tests/e2e/public-shell.spec.ts for what it catches (render crashes,
+  # missing i18n keys, hydration mismatches, CSP blocks).
+  public-shell:
+    name: Public Shell E2E (Playwright)
+    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run Public Shell E2E
+        run: bunx playwright test tests/e2e/public-shell.spec.ts --project=chromium
+        env:
+          # Deliberately the placeholder, not the repo's real Supabase secrets:
+          # this job proves the guest surface renders WITHOUT a backend.
+          NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder-anon-key'
+          NEXT_PUBLIC_SENTRY_DSN: ''
+          SENTRY_DSN: ''
+          E2E_REUSE_SERVER: '0'
