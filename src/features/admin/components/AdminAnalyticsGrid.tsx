@@ -87,16 +87,18 @@ export function AdminAnalyticsGrid({ data }: { data: AdminAnalyticsData }) {
           className="relative overflow-hidden rounded-2xl border border-border bg-primary/80 p-6 shadow-xl backdrop-blur-md transition-all hover:border-accent/40 hover:bg-primary-hover"
         >
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-foreground-muted">{kpi.title}</p>
+            {/* The label is the heading, not the number: a heading list that
+                reads "12, 3, 100, 1" tells a screen-reader user nothing. */}
+            <h3 className="text-sm font-medium text-foreground-muted">{kpi.title}</h3>
             <div className={`rounded-lg p-2 ${kpi.color}/15`}>
               <kpi.icon className={`h-5 w-5 ${kpi.iconColor}`} />
             </div>
           </div>
 
           <div className="mt-4 flex flex-col gap-1">
-            <h2 className="text-4xl font-bold tracking-tight text-foreground">
+            <p className="text-4xl font-bold tracking-tight text-foreground">
               {kpi.value === null || kpi.value === undefined ? '—' : kpi.value.toLocaleString()}
-            </h2>
+            </p>
             <span
               className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${kpi.trendColor}`}
             >
