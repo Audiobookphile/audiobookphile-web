@@ -130,7 +130,12 @@ test.describe('library resilience', () => {
     await expectNoErrorBoundary(adminPage)
 
     // Soft-navigate to force client RSC fetch through the route handler.
-    const itemsLink = adminPage.locator(`a[href*="${shelf}/items"]`).first()
+    // `:visible` matters: the first matching link is the desktop side rail,
+    // which is display:none on a phone -- clicking it waits for actionability
+    // until the 90s test timeout, which is what made this test hang on
+    // Mobile Chrome only. On mobile there is no visible items link to click,
+    // and the malformed-payload assertion has already been made on the shelf.
+    const itemsLink = adminPage.locator(`a[href*="${shelf}/items"]:visible`).first()
     if (await itemsLink.count()) {
       await itemsLink.click()
       await adminPage.waitForLoadState('load', { timeout: 15_000 }).catch(() => {})
@@ -211,23 +216,35 @@ test.describe('library resilience', () => {
     const value = coverSizeGroup.locator('[aria-live="polite"]')
     const initialValue = await value.textContent()
 
+    // The default depends on the breakpoint: desktop starts at 120 of a
+    // 60..220 range, a phone starts at 100, which is already the mobile
+    // ceiling ([60, 80, 100]). Drive whichever end of the range is still open:
+    // walk to the boundary, require the value to move, then step back once.
+    const atCeiling = await increase.isDisabled()
+    const stepper = atCeiling ? decrease : increase
+    const opposite = atCeiling ? increase : decrease
+
     for (let index = 0; index < 10; index += 1) {
-      if (await increase.isDisabled()) break
-      await increase.focus()
-      await increase.press('Enter')
+      if (await stepper.isDisabled()) break
+      await stepper.focus()
+      await stepper.press('Enter')
       await adminPage.waitForTimeout(50)
     }
-    await expect(increase).toBeDisabled()
+    await expect(stepper).toBeDisabled()
     await expect(value).not.toHaveText(initialValue ?? '')
 
-    await decrease.click()
+    await expect(opposite).toBeVisible()
+    // Keyboard activation rather than click(): on a phone the dev-tools
+    // overlay sits over the bottom-right corner the widget is anchored to, and
+    // a pointer click retries against the overlay until the test times out.
+    await opposite.focus()
+    await opposite.press('Enter')
     await expect(value).not.toHaveText('')
-    await expect(decrease).toBeVisible()
-    await expect.poll(async () => increase.isEnabled()).toBe(true)
+    await expect.poll(async () => stepper.isEnabled()).toBe(true)
 
-    const increaseBox = await increase.boundingBox()
-    expect(increaseBox?.width ?? 0).toBeGreaterThanOrEqual(32)
-    expect(increaseBox?.height ?? 0).toBeGreaterThanOrEqual(32)
+    const stepperBox = await stepper.boundingBox()
+    expect(stepperBox?.width ?? 0).toBeGreaterThanOrEqual(32)
+    expect(stepperBox?.height ?? 0).toBeGreaterThanOrEqual(32)
   })
 
   test('admin edit pen exposes delete with confirm and cancel is non-destructive', async ({ adminPage }) => {
