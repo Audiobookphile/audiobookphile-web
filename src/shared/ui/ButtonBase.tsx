@@ -47,6 +47,7 @@ interface ButtonBaseProps {
   'aria-checked'?: boolean
   'aria-pressed'?: boolean | 'mixed'
   'aria-expanded'?: boolean
+  'aria-haspopup'?: boolean | 'false' | 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
   'aria-hidden'?: boolean
   'aria-describedby'?: string
   'aria-labelledby'?: string

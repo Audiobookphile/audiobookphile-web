@@ -17,6 +17,18 @@ test.describe('admin flow (seeded credentials required)', () => {
     await expect(adminPage.getByRole('heading', { name: 'System Analytics' })).toBeVisible()
     // Telemetry grid renders (real values or "—", never fabricated numbers).
     await expect(adminPage.getByRole('heading', { name: 'Total Users' })).toBeVisible()
+    // The account menu trigger is a real <button> that owns its aria-haspopup /
+    // aria-expanded state -- not a role="button" wrapper around a button, which
+    // nests two interactive controls and splits the name from the state.
+    const menuTrigger = adminPage.locator('button[aria-haspopup="menu"]:visible').first()
+    await expect(menuTrigger).toBeVisible()
+    await expect(menuTrigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(adminPage.locator('[role="button"] button')).toHaveCount(0)
+    await menuTrigger.focus()
+    await adminPage.keyboard.press('Enter')
+    await expect(menuTrigger).toHaveAttribute('aria-expanded', 'true')
+    await adminPage.keyboard.press('Escape')
+    await expect(menuTrigger).toHaveAttribute('aria-expanded', 'false')
     // Invite panel is present for admins.
     await expect(adminPage.locator('#invite-email')).toBeVisible()
     await expect(adminPage.getByRole('heading', { name: 'Invite User' })).toBeVisible()

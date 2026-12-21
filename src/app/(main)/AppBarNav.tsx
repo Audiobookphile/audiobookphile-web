@@ -103,6 +103,7 @@ export default function AppBarNav({ userCanUpload: _userCanUpload, isAdmin, user
               size="small"
               ariaDescription={t('ButtonMenu')}
               ariaExpanded={isOpen}
+              ariaHaspopup="menu"
               className="hidden min-w-[120px] justify-between border-white/10 bg-white/5 ps-3 pe-2 hover:bg-white/10 md:flex"
             >
               <span className="block truncate text-sm font-medium">{username}</span>
@@ -110,7 +111,14 @@ export default function AppBarNav({ userCanUpload: _userCanUpload, isAdmin, user
             </Btn>
 
             {/* Mobile Trigger */}
-            <IconBtn borderless ariaLabel={t('ButtonMenu')} className="md:hidden" icon={MenuIcon} />
+            <IconBtn
+              borderless
+              ariaLabel={t('ButtonMenu')}
+              aria-expanded={isOpen}
+              aria-haspopup="menu"
+              className="md:hidden"
+              icon={MenuIcon}
+            />
           </>
         )}
       />

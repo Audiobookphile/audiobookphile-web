@@ -20,6 +20,7 @@ interface BtnProps {
   ariaLabel?: string
   ariaDescription?: string
   ariaExpanded?: boolean
+  ariaHaspopup?: boolean | 'false' | 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
   ariaControls?: string
 }
 
@@ -62,6 +63,7 @@ export default function Btn({
   ariaLabel,
   ariaDescription,
   ariaExpanded,
+  ariaHaspopup,
   ariaControls,
 }: BtnProps) {
   const descriptionId = useId()
@@ -83,6 +85,7 @@ export default function Btn({
       aria-busy={loading || undefined}
       aria-describedby={ariaDescription ? descriptionId : undefined}
       aria-expanded={ariaExpanded}
+      aria-haspopup={ariaHaspopup}
       aria-controls={ariaControls}
     >
       <motion.span

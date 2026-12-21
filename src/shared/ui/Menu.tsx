@@ -47,7 +47,14 @@ export default function Menu({
   useClickOutside(menuRef, triggerRef, closeMenu)
 
   const toggleMenu = () => {
-    setShowMenu((prev) => !prev)
+    if (showMenu) {
+      closeMenu()
+    } else {
+      // Opening from the trigger focuses the first item so a keyboard user
+      // lands in the menu rather than on a list with nothing selected.
+      setShowMenu(true)
+      setFocusedIndex(0)
+    }
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -69,38 +76,28 @@ export default function Menu({
       }
     } else if (e.key === 'Escape') {
       closeMenu()
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      if (!showMenu) {
-        setShowMenu(true)
-        setFocusedIndex(0)
-      } else if (focusedIndex >= 0) {
-        const item = items[focusedIndex]
-        if (item.type !== 'divider') {
-          item.onClick?.()
-          onItemClick?.(item)
-          if (!item.keepOpen) closeMenu()
-        }
+    } else if ((e.key === 'Enter' || e.key === ' ') && showMenu && focusedIndex >= 0) {
+      // Only intercept when an item is focused: the trigger renders a native
+      // <button>, so Enter/Space on it already toggles the menu through the
+      // click event. Intercepting both opened and closed it in one keypress.
+      e.preventDefault()
+      const item = items[focusedIndex]
+      if (item.type !== 'divider') {
+        item.onClick?.()
+        onItemClick?.(item)
+        if (!item.keepOpen) closeMenu()
       }
     }
   }
 
   return (
     <div className={mergeClasses('relative w-fit', className)}>
-      <div
-        ref={triggerRef}
-        onClick={toggleMenu}
-        onKeyDown={handleKeyDown}
-        className="cursor-pointer"
-        role="button"
-        tabIndex={-1}
-        // The accessible name comes from the trigger's own content (the user
-        // name on desktop, the icon's label on mobile). A hardcoded
-        // aria-label="Menu" here failed WCAG 2.5.3 label-in-name: the visible
-        // user name was not part of the button's name, and it also threw away
-        // who the menu belongs to for screen-reader users.
-        aria-haspopup="menu"
-        aria-expanded={showMenu}
-      >
+      {/* A plain wrapper, not a role="button": the trigger renders a real
+          <button> (Btn / IconBtn) which now owns the accessible name, the
+          aria-haspopup/aria-expanded state and keyboard activation. A
+          role="button" div around a native button is an interactive control
+          nested inside another, which breaks screen-reader focus order. */}
+      <div ref={triggerRef} onClick={toggleMenu} onKeyDown={handleKeyDown} className="cursor-pointer">
         {trigger(showMenu)}
       </div>
 
