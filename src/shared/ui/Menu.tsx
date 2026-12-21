@@ -93,7 +93,11 @@ export default function Menu({
         className="cursor-pointer"
         role="button"
         tabIndex={-1}
-        aria-label="Menu"
+        // The accessible name comes from the trigger's own content (the user
+        // name on desktop, the icon's label on mobile). A hardcoded
+        // aria-label="Menu" here failed WCAG 2.5.3 label-in-name: the visible
+        // user name was not part of the button's name, and it also threw away
+        // who the menu belongs to for screen-reader users.
         aria-haspopup="menu"
         aria-expanded={showMenu}
       >
