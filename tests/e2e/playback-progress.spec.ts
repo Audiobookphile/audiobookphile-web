@@ -34,6 +34,7 @@ import {
   openPlayableItemPage,
   resolveShelfPath,
   startPlayback,
+  waitForShelfCards,
 } from './helpers/playableItem'
 
 // The player chrome has pre-existing WCAG findings; this spec is about
@@ -214,6 +215,10 @@ test('the shelf is honest: it advertises some playable books and streams nothing
   const shelf = await resolveShelfPath(adminPage)
   await gotoStable(adminPage, shelf)
   await adminPage.locator('.group.h-full:visible').first().waitFor({ state: 'visible', timeout: 60_000 })
+  // Wait for the shelf's batched cards to land before sampling: on WebKit the
+  // scan could otherwise run against a single card and report "no Play"
+  // before the rest of the shelf had rendered.
+  await waitForShelfCards(adminPage)
 
   const cards = adminPage.locator('.group.h-full:visible')
   const count = await cards.count()

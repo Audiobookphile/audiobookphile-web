@@ -118,6 +118,7 @@ export async function startPlayback(
       return
     }
 
+    await waitForHydration(page)
     await page.getByRole('button', { name: 'Play', exact: true }).first().click()
 
     const mounted = await playerPanel(page)
@@ -152,6 +153,58 @@ export async function startPlayback(
 }
 
 /**
+ * Waits until the server-rendered Play button has been hydrated by React.
+ *
+ * The button is in the SSR markup, so `toBeVisible()` resolves before the
+ * client bundle has attached its click handler. On WebKit -- where hydration
+ * lags first paint -- a click in that window is a silent no-op: no session is
+ * requested, the player never mounts, and the test blames the Play button.
+ * React attaches `__reactProps$...`/`__reactFiber$...` to the DOM node it owns,
+ * so their presence is a positive signal that the subtree is interactive.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+  await page
+    .waitForFunction(
+      () => {
+        const btn = Array.from(document.querySelectorAll('button')).find(
+          (b) => (b.getAttribute('aria-label') || '').trim() === 'Play'
+        )
+        return !!btn && Object.keys(btn).some((k) => k.startsWith('__reactProps$'))
+      },
+      undefined,
+      { timeout: 30_000 }
+    )
+    .catch(() => {})
+}
+
+/**
+ * Waits until the shelf has rendered at least `minimum` visible cards.
+ *
+ * The bookshelf appends cards in batches and hydrates them progressively; on
+ * WebKit a scan that ran on first paint could see a single card, find no Play
+ * button on it, and fail as "the shelf advertises no playable book at all"
+ * while the rest of the shelf was still arriving. Waits for a small quorum
+ * and lets the last batch settle; a library genuinely smaller than `minimum`
+ * moves on after the timeout so the caller can still assert its own truth.
+ */
+export async function waitForShelfCards(page: Page, minimum = 3, timeout = 30_000): Promise<void> {
+  await page
+    .waitForFunction(
+      (min) => {
+        const visible = Array.from(document.querySelectorAll('.group.h-full')).filter((el) => {
+          const r = el.getBoundingClientRect()
+          return r.width > 0 && r.height > 0
+        })
+        return visible.length >= min
+      },
+      minimum,
+      { timeout }
+    )
+    .catch(() => {})
+  await page.waitForTimeout(300)
+}
+
+/**
  * Finds an item id that the shelf itself advertises as playable, and returns
  * it together with the Play button that proved it.
  */
@@ -159,18 +212,26 @@ export async function findPlayableCard(page: Page): Promise<{ itemId: string; pl
   // `:visible` matters: the shelf renders one zero-height `.group.h-full` row
   // ahead of the real cards, so `.first()` on the bare class picks an element
   // with no box and every assertion on it fails as "hidden" on mobile.
-  const cards = page.locator('.group.h-full:visible')
-  const count = await cards.count()
-  for (let i = 0; i < count; i++) {
-    const card = cards.nth(i)
-    await card.hover().catch(() => {})
-    await page.waitForTimeout(150)
-    const play = card.getByRole('button', { name: 'Play', exact: true }).first()
-    if (!(await play.isVisible().catch(() => false))) continue
-    const src = await card.locator('img[src*="/api/items/"]').first().getAttribute('src')
-    const itemId = src?.match(/\/api\/items\/([0-9a-f-]{36})\/cover/)?.[1]
-    if (itemId) return { itemId, playButton: play }
-  }
+  // Poll the shelf for up to 30s rather than scanning once: cards arrive in
+  // batches, and a single pass on a half-rendered shelf is a flaky failure
+  // that blames the product for a timing race in the test.
+  const deadline = Date.now() + 30_000
+  let count = 0
+  do {
+    const cards = page.locator('.group.h-full:visible')
+    count = await cards.count()
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i)
+      await card.hover().catch(() => {})
+      await page.waitForTimeout(150)
+      const play = card.getByRole('button', { name: 'Play', exact: true }).first()
+      if (!(await play.isVisible().catch(() => false))) continue
+      const src = await card.locator('img[src*="/api/items/"]').first().getAttribute('src')
+      const itemId = src?.match(/\/api\/items\/([0-9a-f-]{36})\/cover/)?.[1]
+      if (itemId) return { itemId, playButton: play }
+    }
+    await page.waitForTimeout(500)
+  } while (Date.now() < deadline)
   throw new Error(`no playable card found among ${count} cards: the shelf advertises no playable book at all`)
 }
 
@@ -225,6 +286,7 @@ export async function openPlayableItemPage(page: Page): Promise<string> {
     .catch(() => {
       throw new Error(`No cards rendered on ${shelf} after waiting`)
     })
+  await waitForShelfCards(page)
 
   const { itemId } = await findPlayableCard(page)
   const libraryId = new URL(page.url()).pathname.split('/')[2] ?? ''
