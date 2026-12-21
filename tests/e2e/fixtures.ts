@@ -34,6 +34,13 @@ async function performLogin(page: Page, email?: string, password?: string) {
     await page.getByRole('textbox', { name: 'Password' }).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 })
+    // Sign-in ends in a client-side redirect. waitForURL resolves when the
+    // path changes, which on WebKit can be while that navigation is still
+    // committing -- an immediate page.goto() in the test then fails with
+    // "Navigation ... is interrupted by another navigation". Let the redirect
+    // land before handing the page to the test.
+    await page.waitForLoadState('load', { timeout: 5_000 }).catch(() => {})
+    await page.waitForTimeout(300)
   }
 
   // One retry covers transient rate-limit / session thrash under serial workers.
