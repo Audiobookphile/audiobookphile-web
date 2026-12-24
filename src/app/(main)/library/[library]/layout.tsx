@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { LibraryProvider } from '@/features/library/contexts/LibraryContext'
 import { getLibraries } from '@/shared/lib/api'
 import { resolveLibraryFromParam } from '@/shared/lib/library-slugs'
+import { AppShellSkeleton } from '@/shared/ui/ShelfSkeleton'
 import AppBar from '../../AppBar'
 import LibraryLayoutWrapper from './LibraryLayoutWrapper'
 
@@ -16,15 +18,24 @@ export const metadata: Metadata = {
   description: 'audiobookphile',
 }
 
-export default async function LibraryLayout({
-  children,
+/**
+ * The layout data (library list, current library) is resolved in its own
+ * async child behind a Suspense boundary.
+ *
+ * An `await` at the top of a layout blocks the whole segment's shell: the
+ * browser received nothing until the libraries edge call returned. With the
+ * data read pushed into a boundary, the app shell (app bar, side rail,
+ * skeleton shelf) streams immediately and the library chrome fills in as
+ * soon as the data lands.
+ */
+async function LibraryLayoutData({
   params,
-}: Readonly<{
-  children: React.ReactNode
+  children,
+}: {
   params: Promise<{ library: string }>
-}>) {
+  children: React.ReactNode
+}) {
   const { library: paramValue } = await params
-
   let libraries: import('@/types/api').Library[] = []
   try {
     const response = await getLibraries()
@@ -47,5 +58,19 @@ export default async function LibraryLayout({
       <AppBar libraries={libraries} currentLibraryId={currentLibrary.id} />
       <LibraryLayoutWrapper>{children}</LibraryLayoutWrapper>
     </LibraryProvider>
+  )
+}
+
+export default function LibraryLayout({
+  children,
+  params,
+}: Readonly<{
+  children: React.ReactNode
+  params: Promise<{ library: string }>
+}>) {
+  return (
+    <Suspense fallback={<AppShellSkeleton />}>
+      <LibraryLayoutData params={params}>{children}</LibraryLayoutData>
+    </Suspense>
   )
 }
