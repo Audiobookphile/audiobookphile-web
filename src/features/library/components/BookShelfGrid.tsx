@@ -1,6 +1,5 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { mergeClasses } from '@/shared/lib/merge-classes'
 
 interface BookShelfGridProps {
@@ -21,13 +20,12 @@ export default function BookShelfGrid({ title, children, className }: BookShelfG
         <div className="absolute top-0 right-0 left-0 z-5 h-px w-full bg-white/5"></div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid grid-cols-2 gap-4 px-4 sm:grid-cols-3 md:grid-cols-4 md:px-8 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7"
-      >
+      {/* No entrance animation: the grid often holds the LCP card, and fading
+          the whole shelf from opacity 0 delays the largest paint on every
+          navigation. Cards animate in individually instead. */}
+      <div className="grid grid-cols-2 gap-4 px-4 sm:grid-cols-3 md:grid-cols-4 md:px-8 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
         {children}
-      </motion.div>
+      </div>
     </div>
   )
 }

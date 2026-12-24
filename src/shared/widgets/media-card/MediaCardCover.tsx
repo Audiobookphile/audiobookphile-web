@@ -167,7 +167,9 @@ export default function MediaCardCover({
             scale: isHovering ? 1.08 : 1,
           }}
           transition={{
-            opacity: { duration: 0.4 },
+            // Priority covers are the LCP element: resolve instantly instead of
+            // fading, so the browser can paint (and credit) them right away.
+            opacity: { duration: priority ? 0 : 0.4 },
             scale: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
           }}
           className={mergeClasses(

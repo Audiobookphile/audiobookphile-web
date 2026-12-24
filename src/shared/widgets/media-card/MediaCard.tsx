@@ -329,7 +329,10 @@ function MediaCard(props: MediaCardProps) {
   return (
     <>
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        // Above-the-fold cards paint immediately: they are the LCP candidate,
+        // so an opacity-0 + staggered entrance would delay the largest paint
+        // for no benefit. Everything below the fold keeps the entrance.
+        initial={priority ? false : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         whileHover={{ y: -8, scale: 1.03 }}
         whileTap={{ scale: 0.98 }}
@@ -337,7 +340,7 @@ function MediaCard(props: MediaCardProps) {
           type: 'spring',
           stiffness: 400,
           damping: 25,
-          delay: entityIndex ? (entityIndex % 20) * 0.02 : 0,
+          delay: priority || !entityIndex ? 0 : (entityIndex % 20) * 0.02,
         }}
         style={{ willChange: 'transform, opacity' }}
         className="group h-full"

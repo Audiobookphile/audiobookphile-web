@@ -7,6 +7,12 @@ import { mergeClasses } from '@/shared/lib/merge-classes'
  * for the library page. It deliberately uses plain CSS sizes and the shared
  * `.skeleton` shimmer so it renders before any provider, font or dataset has
  * loaded — a skeleton that has to wait for context is not a skeleton.
+ *
+ * Geometry is the real card geometry — a portrait cover (192px tall / 1.6
+ * aspect = 120px wide at the default card size, mobile capped to 5/6) with
+ * two text lines underneath, inside the same 0.5em horizontal margins the
+ * shelf row uses. Matching the final box is what keeps CLS at zero when the
+ * books land.
  */
 interface ShelfSkeletonProps {
   rows?: number
@@ -16,32 +22,33 @@ interface ShelfSkeletonProps {
 
 function CardSkeleton() {
   return (
-    <div className="shrink-0">
-      <div className="skeleton box-shadow-book aspect-[1.6] w-[12.5rem] rounded-sm" />
-      <div className="skeleton mt-2.5 h-3 w-[75%] rounded-full" />
-      <div className="skeleton mt-1.5 h-2.5 w-[50%] rounded-full" />
+    <div className="mx-2e shrink-0">
+      <div className="skeleton box-shadow-book h-[10rem] w-[6.25rem] rounded-sm sm:h-[12rem] sm:w-[7.5rem]" />
+      <div className="skeleton mt-2.5 h-3 w-[78%] rounded-full" />
+      <div className="skeleton mt-1.5 h-2.5 w-[52%] rounded-full" />
     </div>
   )
 }
 
-export default function ShelfSkeleton({ rows = 3, cardsPerRow = 7, className }: ShelfSkeletonProps) {
+export default function ShelfSkeleton({ rows = 3, cardsPerRow = 8, className }: ShelfSkeletonProps) {
   return (
     <div className={mergeClasses('w-full pb-20', className)} aria-busy="true" aria-live="polite" role="status">
       <span className="sr-only">Loading books</span>
       {Array.from({ length: rows }).map((_, rowIndex) => (
-        <div key={rowIndex} className="mb-8">
-          {/* Shelf placard */}
-          <div className="relative px-4 md:px-8">
-            <div className="skeleton h-5 w-32 rounded-full" />
-          </div>
-          {/* Cards row */}
-          <div className="mt-4 flex gap-6 overflow-hidden px-4 md:px-8">
+        <div key={rowIndex} className="mb-4">
+          {/* Cards row: same padding + top offset as BookShelfRow */}
+          <div className="flex w-full items-start overflow-hidden pt-6 pl-4 md:pl-8">
             {Array.from({ length: cardsPerRow }).map((_, cardIndex) => (
               <CardSkeleton key={cardIndex} />
             ))}
           </div>
-          {/* Shelf divider */}
-          <div className="mt-4 h-1.5 w-full bg-white/5" />
+          {/* Placard + shelf divider */}
+          <div className="relative">
+            <div className="relative top-0 left-4 z-30 inline-flex md:left-8">
+              <div className="skeleton h-[1.5em] w-32 rounded-full" />
+            </div>
+            <div className="h-6e w-full bg-white/5" />
+          </div>
         </div>
       ))}
     </div>
@@ -79,7 +86,7 @@ export function AppShellSkeleton() {
           <div className="skeleton h-4 w-24 rounded-full" />
         </div>
         <div className="p-4 md:p-8">
-          <ShelfSkeleton rows={3} cardsPerRow={6} />
+          <ShelfSkeleton rows={3} cardsPerRow={7} />
         </div>
       </div>
     </div>
