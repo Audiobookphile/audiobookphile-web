@@ -48,17 +48,15 @@ function extractResults(data: BookshelfPageResponse | null | undefined): Bookshe
   return []
 }
 
-export function useBookshelfData({ entityType, query, itemsPerPage, initialData }: UseBookshelfDataProps) {
+export function useBookshelfData({ entityType, query, initialData }: UseBookshelfDataProps) {
   const { library } = useLibrary()
   const libraryId = library.id
   const queryClient = useQueryClient()
 
   // Page stride is fixed (see bookshelfPagination) so the server and client
-  // agree on the query key. `itemsPerPage` from the layout is kept in sync
-  // with it by the caller; we read the constant here so the two can never
-  // disagree at runtime.
+  // agree on the query key. The layout's `itemsPerPage` is intentionally not
+  // read here — the constant is the single source of truth.
   const pageSize = BOOKSHELF_PAGE_SIZE
-  void itemsPerPage
 
   const baseQueryKey = useMemo(() => ['bookshelf', libraryId, entityType, query], [libraryId, entityType, query])
 

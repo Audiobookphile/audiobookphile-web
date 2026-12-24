@@ -72,7 +72,7 @@ describe('getLibraryItemCoverSrc', () => {
 
   it('routes through the api cover endpoint', () => {
     const src = getLibraryItemCoverSrc({ id: 'item-9', updatedAt: 42 }, '/images/ph.jpg')
-    expect(src).toContain('/items/item-9/cover')
+    expect(src).toContain('/covers/item-9')
     expect(src).toContain('ts=42')
   })
 
@@ -101,13 +101,13 @@ describe('getLibraryItemCoverSrc', () => {
       { id: 'item-11', updatedAt: 9, media: { coverPath: 'item-11/cover.jpg' } },
       '/images/ph.jpg'
     )
-    expect(realFromMedia).toContain('/items/item-11/cover')
+    expect(realFromMedia).toContain('/covers/item-11')
   })
 
-  it('still uses the api for a real cover path, an unknown path, or no path at all', () => {
+  it('routes a real cover path, an unknown path, or no path at all through the same-origin proxy', () => {
     for (const coverPath of ['item-10/cover.jpg', null, undefined]) {
       const src = getLibraryItemCoverSrc({ id: 'item-10', updatedAt: 7, coverPath }, '/images/ph.jpg')
-      expect(src).toContain('/items/item-10/cover')
+      expect(src).toContain('/covers/item-10')
     }
   })
 })

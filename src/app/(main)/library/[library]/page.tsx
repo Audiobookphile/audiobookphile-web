@@ -20,37 +20,14 @@ export const dynamic = 'force-dynamic'
 // hits the edge function with fresh progress data.
 
 /**
- * Resolves the shelf and streams it in.
+ * Resolves the personalized shelves and streams them in.
  *
- * Kept as its own component so the page itself can commit the document shell
- * immediately and suspend only on this data: the layout chrome (app bar, side
- * rail, toolbar) paints while the shelves are still travelling, and the
- * skeleton below holds the exact grid geometry so nothing shifts when the
- * covers land.
+ * Kept as its own component so the page can commit the document shell and
+ * suspend only here: the layout chrome (app bar, side rail, toolbar) paints
+ * while the shelves are still travelling, and the skeleton holds the exact
+ * shelf geometry so nothing shifts when the covers land.
  */
-async function LibraryShelves({ paramValue }: { paramValue: string }) {
-  let libraryId = paramValue
-  try {
-    // `getLibraries` is React-cached, so the layout's own call in this same
-    // request is reused instead of hitting the edge function a second time.
-    const response = await getLibraries()
-    const libraries = Array.isArray(response?.libraries) ? response.libraries : []
-    const resolved = resolveLibraryFromParam(paramValue, libraries)
-    if (resolved) {
-      if (resolved.isUuidRedirect) {
-        const canonicalSlug = getLibrarySlug(resolved.library, libraries)
-        redirect(`/library/${canonicalSlug}`)
-      }
-      libraryId = resolved.library.id
-    }
-  } catch (err) {
-    // Swallow: an unknown slug falls through to the personalized fetch which
-    // renders the error state; redirect() must be re-thrown though.
-    if (err && typeof err === 'object' && 'digest' in err && String((err as { digest?: string }).digest).includes('NEXT_REDIRECT')) {
-      throw err
-    }
-  }
-
+async function LibraryShelves({ libraryId }: { libraryId: string }) {
   const personalizedResult = await apiFetch<PersonalizedShelf[]>(
     `/api/libraries/${libraryId}/personalized?include=rssfeed,share`,
     {}
@@ -76,10 +53,40 @@ async function LibraryShelves({ paramValue }: { paramValue: string }) {
 export default async function LibraryPage({ params }: { params: Promise<{ library: string }> }) {
   const { library: paramValue } = await params
 
+  // Resolve (and canonicalise) the library *outside* the Suspense boundary.
+  // `redirect()` thrown while a boundary is already streaming has to travel as
+  // a client-side navigation and can leave the streamed page empty; resolving
+  // here keeps the UUID -> slug redirect on the normal server path. The
+  // libraries read is React-cached, so the layout's call in this same request
+  // is reused rather than hitting the edge function twice.
+  let libraryId = paramValue
+  try {
+    const response = await getLibraries()
+    const libraries = Array.isArray(response?.libraries) ? response.libraries : []
+    const resolved = resolveLibraryFromParam(paramValue, libraries)
+    if (resolved) {
+      if (resolved.isUuidRedirect) {
+        const canonicalSlug = getLibrarySlug(resolved.library, libraries)
+        redirect(`/library/${canonicalSlug}`)
+      }
+      libraryId = resolved.library.id
+    }
+  } catch (err) {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'digest' in err &&
+      String((err as { digest?: string }).digest).includes('NEXT_REDIRECT')
+    ) {
+      throw err
+    }
+    // Unknown slug: fall through so the personalized fetch renders the error state.
+  }
+
   return (
     <div className="w-full">
       <Suspense fallback={<ShelfSkeleton rows={3} cardsPerRow={7} />}>
-        <LibraryShelves paramValue={paramValue} />
+        <LibraryShelves libraryId={libraryId} />
       </Suspense>
     </div>
   )
