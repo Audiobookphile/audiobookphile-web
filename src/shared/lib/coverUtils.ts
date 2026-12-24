@@ -1,4 +1,3 @@
-import { getSupabaseUrl } from '@/shared/utils/supabase/env'
 
 /**
  * Build cover URL for a library item
@@ -23,12 +22,11 @@ export function getLibraryItemCoverUrl(libraryItemId: string, timestamp?: number
   // bumped by the library_items cover trigger whenever cover_path changes, so
   // 0 is a safe, cacheable fallback.
   params.set('ts', String(timestamp || 0))
-  const supabaseUrl = getSupabaseUrl()
-  const fallbackUrl = supabaseUrl
-    ? `${supabaseUrl}/functions/v1/api`
-    : 'http://localhost:54321/functions/v1/api'
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || fallbackUrl
-  return `${apiUrl}/items/${libraryItemId}/cover?${params.toString()}`
+  // Same-origin proxy (see src/app/covers/[itemId]/route.ts): it answers
+  // with an immutable Cache-Control so the browser and service worker can
+  // keep the bytes, instead of revalidating a private, no-cache storage
+  // response behind a 302 on every cold load.
+  return `/covers/${libraryItemId}?${params.toString()}`
 }
 
 /**
@@ -70,7 +68,7 @@ export function getLibraryFileUrl(libraryItemId: string, fileIno: string): strin
  * Get placeholder cover image URL
  */
 export function getPlaceholderCoverUrl(): string {
-  return '/images/book_placeholder.jpg'
+  return '/images/book_placeholder.svg'
 }
 
 /**

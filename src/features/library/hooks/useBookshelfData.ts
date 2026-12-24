@@ -8,13 +8,21 @@ import {
   fetchSeriesAction,
 } from '@/features/library/actions/libraryActions'
 import { useLibrary } from '@/features/library/contexts/LibraryContext'
+import { BOOKSHELF_PAGE_SIZE, buildBookshelfPageQueryParams } from '@/features/library/lib/bookshelfPagination'
 import { useSocketEvent } from '@/shared/contexts/SocketContext'
 import { BookshelfEntity, BookshelfPageResponse, EntityType, LibraryItem, MediaItemShare, RssFeed } from '@/types/api'
 
 interface UseBookshelfDataProps {
   entityType: EntityType
   query: string // URLSearchParams string
+  /** Page size used by the virtualizer; must match BOOKSHELF_PAGE_SIZE. */
   itemsPerPage: number
+  /**
+   * Page 0 prefetched on the server. Seeding it here means the first paint
+   * after hydration is the real shelf — no client round trip, and therefore
+   * no layer of skeleton cards where the books belong.
+   */
+  initialData?: BookshelfPageResponse | null
 }
 
 // Fetch action dispatcher based on entity type
@@ -33,35 +41,65 @@ async function fetchEntityData(entityType: EntityType, libraryId: string, queryP
   }
 }
 
-function buildPageQueryParams(entityType: EntityType, query: string, page: number, limit: number): string {
-  const fullQuery = query ? `${query}&` : ''
-  let queryParams = `${fullQuery}limit=${limit}&page=${page}&minified=1`
-  if (entityType === 'items') {
-    queryParams += '&include=rssfeed,numEpisodesIncomplete,share'
-  }
-  return queryParams
+function extractResults(data: BookshelfPageResponse | null | undefined): BookshelfEntity[] {
+  if (!data) return []
+  if (Array.isArray(data.results)) return data.results
+  if (Array.isArray(data.authors)) return data.authors
+  return []
 }
 
-export function useBookshelfData({ entityType, query, itemsPerPage }: UseBookshelfDataProps) {
+export function useBookshelfData({ entityType, query, itemsPerPage, initialData }: UseBookshelfDataProps) {
   const { library } = useLibrary()
   const libraryId = library.id
   const queryClient = useQueryClient()
 
-  const [totalEntities, setTotalEntities] = useState(0)
-  const [isInitialized, setIsInitialized] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-  const itemsPerPageRef = useRef(itemsPerPage)
-
-  useEffect(() => {
-    if (itemsPerPage > 0) {
-      itemsPerPageRef.current = itemsPerPage
-    }
-  }, [itemsPerPage])
+  // Page stride is fixed (see bookshelfPagination) so the server and client
+  // agree on the query key. `itemsPerPage` from the layout is kept in sync
+  // with it by the caller; we read the constant here so the two can never
+  // disagree at runtime.
+  const pageSize = BOOKSHELF_PAGE_SIZE
+  void itemsPerPage
 
   const baseQueryKey = useMemo(() => ['bookshelf', libraryId, entityType, query], [libraryId, entityType, query])
 
+  const seeded = useMemo(() => {
+    const results = extractResults(initialData)
+    if (!initialData || results.length === 0) {
+      return { items: [] as (BookshelfEntity | null)[], total: 0, initialized: false }
+    }
+    const total = initialData.total ?? results.length
+    const items: (BookshelfEntity | null)[] = Array.from({ length: total }, () => null)
+    results.forEach((item, i) => {
+      if (i < total) items[i] = item
+    })
+    return { items, total, initialized: true }
+  }, [initialData])
+
+  const [totalEntities, setTotalEntities] = useState(seeded.total)
+  const [isInitialized, setIsInitialized] = useState(seeded.initialized)
+  const [error, setError] = useState<Error | null>(null)
+  const itemsPerPageRef = useRef(pageSize)
+
+  useEffect(() => {
+    itemsPerPageRef.current = pageSize
+  }, [pageSize])
+
   // We maintain a sparse array of items, but we fetch them using TanStack Query per page
-  const [sparseItems, setSparseItems] = useState<(BookshelfEntity | null)[]>([])
+  const [sparseItems, setSparseItems] = useState<(BookshelfEntity | null)[]>(seeded.items)
+
+  // Prime the TanStack Query cache with the server-rendered page 0 so the
+  // first `loadPage(0)` call resolves from cache instead of the network.
+  const primedKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!initialData || seeded.items.length === 0) return
+    const keyId = baseQueryKey.join('|')
+    if (primedKeyRef.current === keyId) return
+    primedKeyRef.current = keyId
+    queryClient.setQueryData([...baseQueryKey, 'page', 0, 'limit', pageSize], initialData)
+    setSparseItems(seeded.items)
+    setTotalEntities(seeded.total)
+    setIsInitialized(true)
+  }, [baseQueryKey, initialData, pageSize, queryClient, seeded])
 
   const loadPage = useCallback(
     async (page: number) => {
@@ -74,17 +112,17 @@ export function useBookshelfData({ entityType, query, itemsPerPage }: UseBookshe
         const data = await queryClient.fetchQuery({
           queryKey: pageQueryKey,
           queryFn: async (): Promise<BookshelfPageResponse> => {
-            return await fetchEntityData(entityType, libraryId, buildPageQueryParams(entityType, query, page, limit))
+            return await fetchEntityData(
+              entityType,
+              libraryId,
+              buildBookshelfPageQueryParams(entityType, query, page, limit)
+            )
           },
           staleTime: 10 * 60 * 1000, // 10 minutes
           gcTime: 60 * 60 * 1000, // 1 hour memory retention
         })
 
-        const results: BookshelfEntity[] = Array.isArray(data?.results)
-          ? data.results
-          : Array.isArray(data?.authors)
-            ? data.authors
-            : []
+        const results = extractResults(data)
         const total = data?.total ?? results.length
 
         setTotalEntities(total)
@@ -116,7 +154,7 @@ export function useBookshelfData({ entityType, query, itemsPerPage }: UseBookshe
               return await fetchEntityData(
                 entityType,
                 libraryId,
-                buildPageQueryParams(entityType, query, nextPage, limit)
+                buildBookshelfPageQueryParams(entityType, query, nextPage, limit)
               )
             },
             staleTime: 10 * 60 * 1000,
@@ -131,11 +169,16 @@ export function useBookshelfData({ entityType, query, itemsPerPage }: UseBookshe
     [baseQueryKey, entityType, libraryId, query, queryClient]
   )
 
-  // Invalidate when core params change
+  // Invalidate when core params change. Skips the mount run so the
+  // server-seeded page 0 is not wiped the instant the effect would fire.
+  const lastBaseKeyRef = useRef(baseQueryKey)
   useEffect(() => {
+    if (lastBaseKeyRef.current === baseQueryKey) return
+    lastBaseKeyRef.current = baseQueryKey
     setSparseItems([])
     setTotalEntities(0)
     setIsInitialized(false)
+    primedKeyRef.current = null
   }, [baseQueryKey])
 
   const updateItems = useCallback((updater: (item: BookshelfEntity) => BookshelfEntity) => {

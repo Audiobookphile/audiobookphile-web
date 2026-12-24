@@ -2,13 +2,13 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { hydrateQueryCache, persistQueryCache } from '@/shared/lib/queryPersistence'
 import { Toaster } from 'sonner'
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
         defaultOptions: {
           queries: {
             // 60s fresh — shelf/library reads are cheap to revalidate but
@@ -34,7 +34,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
           },
         },
       })
-  )
+    // Restore persisted bookshelf pages before the first query runs, so a
+    // previously visited shelf paints from memory instead of waiting on the
+    // API. No hydration mismatch risk: bookshelf components render from the
+    // server-provided initialData / local state, never from cache on first paint.
+    hydrateQueryCache(client)
+    return client
+  })
+
+  // Keep the persisted bookshelf slice updated as the user browses.
+  useEffect(() => persistQueryCache(queryClient), [queryClient])
 
   return (
     <QueryClientProvider client={queryClient}>

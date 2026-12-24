@@ -19,7 +19,7 @@
  * reused.
  */
 
-const CACHE = 'audiobookphile-v1'
+const CACHE = 'audiobookphile-v2'
 
 /** How many assets to keep. The cache is a convenience, not a store. */
 const MAX_ENTRIES = 120
@@ -57,9 +57,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // The hashed build output. The name changes when the content does, so
-  // this is the one thing that is safe to serve from a cache.
-  if (!url.pathname.startsWith('/_next/static/')) return
+  // Cache-first, safe because the name changes when the content does:
+  //   - /_next/static  hashed build output
+  //   - /covers/       content-addressed by `ts=<updated_at>`, and the route
+  //                    answers with an immutable Cache-Control
+  //   - /images/       static art shipped with the deployment
+  const cacheable =
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/covers/') ||
+    url.pathname.startsWith('/images/')
+
+  if (!cacheable) return
 
   event.respondWith(
     (async () => {

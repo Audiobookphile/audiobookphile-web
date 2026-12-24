@@ -8,6 +8,7 @@ import { useBookshelfData } from '@/features/library/hooks/useBookshelfData'
 import { useBookshelfQuery } from '@/features/library/hooks/useBookshelfQuery'
 import { useBookshelfUpdater } from '@/features/library/hooks/useBookshelfUpdater'
 import { useBookshelfVirtualizer } from '@/features/library/hooks/useBookshelfVirtualizer'
+import { BOOKSHELF_PAGE_SIZE } from '@/features/library/lib/bookshelfPagination'
 import { useUser } from '@/shared/contexts/UserContext'
 import { usePersistentScroll } from '@/shared/hooks/usePersistentScroll'
 import { useTypeSafeTranslations } from '@/shared/hooks/useTypeSafeTranslations'
@@ -16,19 +17,20 @@ import { buildMediaItemProgressMap } from '@/shared/lib/mediaProgress'
 import { mergeClasses } from '@/shared/lib/merge-classes'
 import Btn from '@/shared/ui/Btn'
 import { QUICK_PROGRESS_FILTERS } from '@/features/library/lib/quickFilters'
-import { BookshelfEntity, BookshelfView, EntityType } from '@/types/api'
+import { BookshelfEntity, BookshelfPageResponse, BookshelfView, EntityType } from '@/types/api'
 import LibraryEmptyState from '../LibraryEmptyState'
 import { ENTITY_CONFIGS } from './entity-config'
 
 interface BookshelfClientProps {
   entityType: EntityType
-  initialData?: unknown
+  /** Page 0, prefetched on the server. Seeded into the client query cache. */
+  initialData?: BookshelfPageResponse | null
   // Different APIs return different structures:
   // - items/series/collections/playlists: { results: T[], total?: number }
   // - authors: { authors: Author[], total?: number }
 }
 
-export default function BookshelfClient({ entityType }: BookshelfClientProps) {
+export default function BookshelfClient({ entityType, initialData }: BookshelfClientProps) {
   const t = useTypeSafeTranslations()
   const {
     library,
@@ -208,7 +210,9 @@ export default function BookshelfClient({ entityType }: BookshelfClientProps) {
   // Author actions hook
 
   const bookshelfMarginLeft = Math.max(0, (dimensions.width - columns * totalEntityCardWidth) / 2)
-  const itemsPerPage = columns * shelvesPerPage
+  // Page stride is fixed so the server-rendered page 0 lands on the same
+  // TanStack Query key the client fetches with — see bookshelfPagination.ts.
+  const itemsPerPage = BOOKSHELF_PAGE_SIZE
   const bookshelfLayoutReady = hasMeasuredCard && columns > 0 && Number.isFinite(itemsPerPage) && itemsPerPage > 0
 
   // Data hook
@@ -224,6 +228,7 @@ export default function BookshelfClient({ entityType }: BookshelfClientProps) {
     entityType,
     query,
     itemsPerPage,
+    initialData,
   })
 
   useBookshelfUpdater({

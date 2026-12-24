@@ -103,7 +103,7 @@ export default function SharePlayer({ slug, startTime: startTimeParam }: SharePl
   const hasLoaded = playerState !== PlayerState.IDLE && playerState !== PlayerState.LOADING
   const coverAspectRatio = getCoverAspectRatio(playbackSession?.coverAspectRatio)
 
-  const coverUrl = playbackSession?.coverPath ? `/public/share/${slug}/cover` : '/images/book_placeholder.jpg'
+  const coverUrl = playbackSession?.coverPath ? `/public/share/${slug}/cover` : '/images/book_placeholder.svg'
 
   const downloadUrl = `/public/share/${slug}/download`
 

@@ -84,6 +84,8 @@ export interface MediaCardProps {
    */
   shelfEntities?: (BookshelfEntity | null)[]
   entityIndex?: number
+  /** Above-the-fold card: load its cover eagerly at high priority. */
+  priority?: boolean
 }
 
 function MediaCard(props: MediaCardProps) {
@@ -108,6 +110,7 @@ function MediaCard(props: MediaCardProps) {
     onSelect,
     shelfEntities,
     entityIndex,
+    priority = false,
   } = props
 
   const router = useRouter()
@@ -395,6 +398,7 @@ function MediaCard(props: MediaCardProps) {
               userProgressPercent={userProgressPercent}
               itemIsFinished={itemIsFinished}
               isHovering={isHovering}
+              priority={priority}
             />
           }
           overlay={

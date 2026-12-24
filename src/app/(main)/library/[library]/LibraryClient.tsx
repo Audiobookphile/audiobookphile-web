@@ -247,6 +247,7 @@ export default function LibraryClient({ personalized }: LibraryClientProps) {
                       mediaProgress={mediaProgress}
                       shelfEntities={entities ?? []}
                       entityIndex={entityIndex}
+                      priority={entityIndex < 8}
                       continueListeningShelf={shelf.id === 'continue-listening' || shelf.id === 'continue-reading'}
                     />
                   </div>

@@ -19,6 +19,12 @@ interface MediaCardCoverProps {
   itemIsFinished: boolean
   onImageLoad?: (showBg: boolean) => void
   isHovering?: boolean
+  /**
+   * Marks an above-the-fold card whose cover is the LCP candidate.
+   * Priority covers are fetched eagerly with high fetch priority; everything
+   * else stays lazy so off-screen art never competes with the first paint.
+   */
+  priority?: boolean
 }
 
 const TITLE_FONT_SIZE = 0.8
@@ -37,6 +43,7 @@ export default function MediaCardCover({
   itemIsFinished,
   onImageLoad,
   isHovering = false,
+  priority = false,
 }: MediaCardCoverProps) {
   const [imageReady, setImageReady] = useState(false)
   const [showCoverBg, setShowCoverBg] = useState(false)
@@ -129,16 +136,17 @@ export default function MediaCardCover({
         )}
       </div>
 
-      {/* Placeholder title when image is not ready */}
+      {/* Cover still loading: a neutral shimmer, not a text "fake cover".
+          A textual placeholder changes shape the instant the art lands (a
+          visual shift on every card in the first shelf) and reads as stub
+          content; the shimmer is the same size and simply resolves into the
+          real cover. */}
       {libraryItem && !imageReady && !imageError && shouldAttemptCover && (
         <div
-          cy-id="titleImageNotReady"
+          cy-id="coverSkeleton"
           aria-hidden="true"
-          className="absolute start-0 top-0 flex h-full w-full items-center justify-center bg-white/5"
-          style={{ padding: '1rem' }}
-        >
-          <p className="text-center text-[10px] font-black tracking-widest text-foreground/20 uppercase">{title}</p>
-        </div>
+          className="skeleton absolute inset-0 h-full w-full rounded-sm"
+        />
       )}
 
       {/* Cover image */}
@@ -149,7 +157,9 @@ export default function MediaCardCover({
           alt={`${title}, Cover`}
           aria-hidden="true"
           src={bookCoverSrc}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
           onLoad={handleImageLoaded}
           onError={handleImageError}
           animate={{

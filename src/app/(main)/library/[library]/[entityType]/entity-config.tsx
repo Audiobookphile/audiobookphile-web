@@ -184,6 +184,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
             orderBy={orderBy ?? ''}
             shelfEntities={shelfEntities}
             entityIndex={entityIndex}
+            priority={(entityIndex ?? 0) < 12}
           />
         </div>
       )

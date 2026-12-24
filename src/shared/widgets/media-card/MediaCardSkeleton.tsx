@@ -18,7 +18,12 @@ interface MediaCardSkeletonProps {
 
 /**
  * Skeleton loading state for LazyLibraryItemCard.
- * Matches the exact dimensions of the actual card.
+ *
+ * Matches the exact dimensions of the real card, so when the data lands the
+ * grid does not shift. The cover placeholder is a neutral shimmer sweep
+ * (`.skeleton`) rather than a gradient block or a fake cover: it reads as
+ * "this space is reserved for a cover", not as content that is about to be
+ * replaced.
  */
 export default function MediaCardSkeleton({
   bookshelfView,
@@ -68,14 +73,12 @@ export default function MediaCardSkeleton({
       className="relative z-10 rounded-xs focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-foreground-muted"
       style={{ minWidth: `${coverWidth}px`, maxWidth: `${coverWidth}px` }}
     >
-      {/* Cover skeleton */}
+      {/* Cover skeleton — same box-shadow/rounded geometry as the real card */}
       <div
-        className="box-shadow-book relative z-10 w-full animate-pulse overflow-hidden rounded-sm bg-primary"
+        className="box-shadow-book skeleton relative z-10 w-full rounded-sm"
         style={{ height: `${coverHeight}px` }}
         aria-hidden="true"
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-700 to-gray-800" />
-      </div>
+      />
 
       {/* Detail view skeleton using actual MediaCardDetailView with isSkeleton */}
       {isDetailedView && (

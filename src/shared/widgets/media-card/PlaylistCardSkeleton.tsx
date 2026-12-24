@@ -45,7 +45,7 @@ export default function PlaylistCardSkeleton({ bookshelfView, sizeMultiplier }: 
     >
       {/* Cover skeleton with 2x2 grid effect */}
       <div
-        className="box-shadow-book relative z-10 w-full animate-pulse overflow-hidden rounded-sm bg-primary"
+        className="box-shadow-book relative z-10 w-full skeleton overflow-hidden rounded-sm"
         style={{ height: `${coverHeight}px` }}
         aria-hidden="true"
       >
@@ -53,22 +53,22 @@ export default function PlaylistCardSkeleton({ bookshelfView, sizeMultiplier }: 
         <div className="absolute inset-0 flex flex-wrap">
           {/* Top-left cover placeholder */}
           <div
-            className="bg-gradient-to-br from-gray-700 to-gray-800"
+            className="bg-white/5"
             style={{ width: `${itemWidth}px`, height: `${itemHeight}px` }}
           />
           {/* Top-right cover placeholder */}
           <div
-            className="bg-gradient-to-br from-gray-600 to-gray-700"
+            className="bg-white/[0.07]"
             style={{ width: `${itemWidth}px`, height: `${itemHeight}px` }}
           />
           {/* Bottom-left cover placeholder */}
           <div
-            className="bg-gradient-to-br from-gray-600 to-gray-700"
+            className="bg-white/[0.07]"
             style={{ width: `${itemWidth}px`, height: `${itemHeight}px` }}
           />
           {/* Bottom-right cover placeholder */}
           <div
-            className="bg-gradient-to-br from-gray-700 to-gray-800"
+            className="bg-white/5"
             style={{ width: `${itemWidth}px`, height: `${itemHeight}px` }}
           />
         </div>
@@ -80,7 +80,7 @@ export default function PlaylistCardSkeleton({ bookshelfView, sizeMultiplier }: 
         <div className="relative start-0 end-0 z-30 mx-auto rounded-md py-[0.25em] text-center">
           {/* Title skeleton */}
           <p
-            className="mx-auto animate-pulse truncate rounded bg-gray-600"
+            className="mx-auto skeleton truncate rounded bg-white/10"
             style={{ fontSize: `${labelFontSize}em`, width: '70%' }}
           >
             &nbsp;
@@ -93,11 +93,11 @@ export default function PlaylistCardSkeleton({ bookshelfView, sizeMultiplier }: 
           style={{ width: `${Math.min(200, coverWidth)}px` }}
         >
           <div
-            className="flex h-full w-full animate-pulse items-center justify-center rounded-xs bg-gray-700"
+            className="flex h-full w-full skeleton items-center justify-center rounded-xs bg-white/[0.07]"
             style={{ padding: '0em 0.5em' }}
           >
             {/* Title text skeleton */}
-            <p className="truncate rounded bg-gray-600" style={{ fontSize: `${labelFontSize}em`, width: '60%' }}>
+            <p className="truncate rounded bg-white/10" style={{ fontSize: `${labelFontSize}em`, width: '60%' }}>
               &nbsp;
             </p>
           </div>

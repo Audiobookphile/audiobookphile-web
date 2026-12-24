@@ -39,18 +39,18 @@ export default function AuthorCardSkeleton({ sizeMultiplier }: AuthorCardSkeleto
       <div
         className={mergeClasses(
           'bg-primary box-shadow-book relative z-10 w-full overflow-hidden rounded-md',
-          'animate-pulse'
+          'skeleton'
         )}
         style={{ height: `${coverHeight}px` }}
         aria-hidden="true"
       >
         {/* Simulated author silhouette placeholder */}
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-700 to-gray-800">
+        <div className="absolute inset-0 flex items-center justify-center bg-white/5">
           {/* Circle for head */}
-          <div className="absolute rounded-full bg-gray-600" style={{ width: '35%', height: '28%', top: '15%' }} />
+          <div className="absolute rounded-full bg-white/10" style={{ width: '35%', height: '28%', top: '15%' }} />
           {/* Body shape */}
           <div
-            className="absolute rounded-t-full bg-gray-600"
+            className="absolute rounded-t-full bg-white/10"
             style={{ width: '60%', height: '35%', bottom: '0', left: '20%' }}
           />
         </div>
@@ -58,11 +58,11 @@ export default function AuthorCardSkeleton({ sizeMultiplier }: AuthorCardSkeleto
         {/* Text overlay skeleton */}
         <div className="absolute start-0 bottom-0 z-10 w-full bg-black/60 px-2 py-1">
           {/* Name skeleton */}
-          <p className="mx-auto animate-pulse rounded bg-gray-600 text-[0.75em]" style={{ width: '70%' }}>
+          <p className="mx-auto skeleton rounded bg-white/10 text-[0.75em]" style={{ width: '70%' }}>
             &nbsp;
           </p>
           {/* Books count skeleton */}
-          <p className="mx-auto animate-pulse rounded bg-gray-700 text-[0.65em]" style={{ width: '50%' }}>
+          <p className="mx-auto skeleton rounded bg-white/[0.07] text-[0.65em]" style={{ width: '50%' }}>
             &nbsp;
           </p>
         </div>

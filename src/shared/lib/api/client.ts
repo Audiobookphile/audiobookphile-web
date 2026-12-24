@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { cache } from 'react'
 import { getSupabaseAnonKey } from '@/shared/utils/supabase/env'
 import { ApiError, NetworkError, UnauthorizedError } from '../apiErrors'
 import { type ApiResult, fetchAsResult, getClientBaseUrlFromRequest, getServerBaseUrl } from './base'
@@ -23,6 +24,41 @@ export function getUserDefaultUrlPath(userDefaultLibraryId: string | null, userT
 }
 
 const publicEndpoints = ['/status']
+
+/**
+ * Resolve the access token once per server request.
+ *
+ * A single page render fans out to several apiFetch calls (user, libraries,
+ * personalized, entity page). Each one used to construct its own Supabase
+ * client and call getSession()/getUser() -- repeated cookie parsing and, on
+ * an expired token, repeated refresh network calls that all raced each
+ * other. React's `cache` dedupes the work to exactly one resolution per
+ * request.
+ */
+const getRequestAccessToken = cache(async (): Promise<string | null> => {
+  const { createClient } = await import('@/shared/utils/supabase/server')
+  const supabase = await createClient()
+
+  // First try to get the active session locally
+  const { data: sessionData } = await supabase.auth.getSession()
+
+  let accessToken: string | null = sessionData.session?.access_token ?? null
+
+  if (!accessToken) {
+    // Fallback to getUser which forces a refresh if the token is expired
+    const { data: userData } = await supabase.auth.getUser()
+    if (userData.user) {
+      const { data: refreshedSession } = await supabase.auth.getSession()
+      accessToken = refreshedSession.session?.access_token ?? null
+    }
+  }
+
+  if (!accessToken) {
+    return null
+  }
+
+  return accessToken
+})
 
 /**
  * Single authenticated fetch layer (P2.2). Never throws for HTTP or network
@@ -52,22 +88,7 @@ export async function apiFetch<T = unknown>(endpoint: string, options: RequestIn
   }
 
   if (!isPublic) {
-    const { createClient } = await import('@/shared/utils/supabase/server')
-    const supabase = await createClient()
-
-    // First try to get the active session locally
-    const { data: sessionData } = await supabase.auth.getSession()
-
-    let accessToken: string | null = sessionData.session?.access_token ?? null
-
-    if (!accessToken) {
-      // Fallback to getUser which forces a refresh if the token is expired
-      const { data: userData } = await supabase.auth.getUser()
-      if (userData.user) {
-        const { data: refreshedSession } = await supabase.auth.getSession()
-        accessToken = refreshedSession.session?.access_token ?? null
-      }
-    }
+    const accessToken = await getRequestAccessToken()
 
     if (!accessToken) {
       return {
@@ -83,7 +104,6 @@ export async function apiFetch<T = unknown>(endpoint: string, options: RequestIn
 
     fetchHeaders.set('Authorization', `Bearer ${accessToken}`)
   }
-
   return fetchAsResult<T>(url, { ...options, headers: fetchHeaders })
 }
 

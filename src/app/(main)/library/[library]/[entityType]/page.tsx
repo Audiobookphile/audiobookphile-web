@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { buildBookshelfPageQueryParams, BOOKSHELF_PAGE_SIZE } from '@/features/library/lib/bookshelfPagination'
 import {
   getLibraries,
   getLibraryAuthors,
@@ -9,7 +10,7 @@ import {
   getLibrarySeries,
 } from '@/shared/lib/api'
 import { resolveLibraryFromParam } from '@/shared/lib/library-slugs'
-import { EntityType } from '@/types/api'
+import { BookshelfPageResponse, EntityType } from '@/types/api'
 import BookshelfClient from './BookshelfClient'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ async function fetchInitialData(
   entityType: EntityType,
   libraryId: string,
   searchParams: { [key: string]: string | string[] | undefined }
-) {
+): Promise<BookshelfPageResponse | null> {
   const params = new URLSearchParams()
   Object.entries(searchParams).forEach(([key, value]) => {
     if (value === undefined) return
@@ -32,12 +33,9 @@ async function fetchInitialData(
     }
   })
   const query = params.toString()
-  // 50 is a safe default limit for initial load
-  const fullQuery = query ? `${query}&` : ''
-  let queryParams = `${fullQuery}limit=50&page=0&minified=1`
-  if (entityType === 'items') {
-    queryParams += '&include=rssfeed,numEpisodesIncomplete,share'
-  }
+  // The exact same query-string builder the client hook uses, so the
+  // hydrated first page lands on the same TanStack Query key.
+  const queryParams = buildBookshelfPageQueryParams(entityType, query, 0, BOOKSHELF_PAGE_SIZE)
 
   try {
     switch (entityType) {
@@ -76,6 +74,7 @@ export default async function EntityPage({
 
   let libraryId = libraryParam
   try {
+    // React-cached: shares the layout's /api/libraries call in this request.
     const response = await getLibraries()
     const libraries = Array.isArray(response?.libraries) ? response.libraries : []
     const resolved = resolveLibraryFromParam(libraryParam, libraries)
