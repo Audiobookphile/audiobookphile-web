@@ -43,3 +43,4 @@
 !/scripts/security-scanner.ts
 !/scripts/tsrs.ts
 !/scripts/tsrs-resolve.ts
+!/scripts/load-env.ts
