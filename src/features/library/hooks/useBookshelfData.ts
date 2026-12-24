@@ -87,10 +87,15 @@ export function useBookshelfData({ entityType, query, initialData }: UseBookshel
 
   // Prime the TanStack Query cache with the server-rendered page 0 so the
   // first `loadPage(0)` call resolves from cache instead of the network.
+  // `initialData` belongs to the query that was current when the page was
+  // server-rendered — never seed it under a key the user switched to later
+  // (filter/sort change), or the shelf would show the old, unfiltered page.
+  const renderedKeyRef = useRef<string>(baseQueryKey.join('|'))
   const primedKeyRef = useRef<string | null>(null)
   useEffect(() => {
     if (!initialData || seeded.items.length === 0) return
     const keyId = baseQueryKey.join('|')
+    if (keyId !== renderedKeyRef.current) return
     if (primedKeyRef.current === keyId) return
     primedKeyRef.current = keyId
     queryClient.setQueryData([...baseQueryKey, 'page', 0, 'limit', pageSize], initialData)
