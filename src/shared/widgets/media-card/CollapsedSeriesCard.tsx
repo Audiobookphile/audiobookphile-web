@@ -11,6 +11,7 @@ import MediaCardCover from '@/shared/widgets/media-card/MediaCardCover'
 import MediaCardOverlay from '@/shared/widgets/media-card/MediaCardOverlay'
 import { BookshelfView } from '@/types/api'
 import { MediaCardProps } from './MediaCard'
+import Modal from '@/shared/modals/Modal'
 import MediaCardDetailView from './MediaCardDetailView'
 import MediaCardFrame from './MediaCardFrame'
 
@@ -47,6 +48,8 @@ export default function CollapsedSeriesCard(props: CollapsedSeriesCardProps) {
   const effectiveSizeMultiplier = sizeMultiplier ?? contextSizeMultiplier
 
   const [isHovering, setIsHovering] = useState(false)
+  const [partsOpen, setPartsOpen] = useState(false)
+  const groupedItems = libraryItem.groupedItems
 
   const collapsedSeries = libraryItem.collapsedSeries
   const booksInSeries = collapsedSeries?.numBooks || 0
@@ -73,9 +76,17 @@ export default function CollapsedSeriesCard(props: CollapsedSeriesCardProps) {
   )
 
   const params = useParams()
+  const libParam = typeof params?.library === 'string' && params.library ? params.library : libraryItem.libraryId
+  const hasParts = !!groupedItems && groupedItems.length > 1
+
   const handleCardClick = () => {
+    // A collapsed multi-part group (discs / volumes / parts) opens the parts
+    // list instead of a series page — its series id is synthetic.
+    if (hasParts) {
+      setPartsOpen(true)
+      return
+    }
     if (collapsedSeries) {
-      const libParam = typeof params?.library === 'string' && params.library ? params.library : libraryItem.libraryId
       router.push(`/library/${libParam}/series/${collapsedSeries.id}`)
     }
   }
@@ -143,8 +154,41 @@ export default function CollapsedSeriesCard(props: CollapsedSeriesCardProps) {
     return null
   }
 
+  const partsModal = hasParts
+    ? (
+      <Modal isOpen={partsOpen} onClose={() => setPartsOpen(false)}>
+        <div className="max-h-[70vh] w-[min(32rem,90vw)] overflow-y-auto p-4">
+          <h2 className="mb-3 truncate text-lg font-semibold">{collapsedSeries?.name}</h2>
+          <ul className="flex flex-col gap-1">
+            {groupedItems!.map((part, partIndex) => (
+              <li key={part.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-white/10"
+                  onClick={() => {
+                    setPartsOpen(false)
+                    router.push(`/library/${libParam}/item/${part.id}`)
+                  }}
+                >
+                  <span className="truncate">
+                    {part.sequence ? `${part.sequence}. ` : `${partIndex + 1}. `}
+                    {part.title}
+                  </span>
+                  <span className="shrink-0 text-xs text-foreground-muted">
+                    {part.numTracks} tracks
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Modal>
+    )
+    : null
+
   return (
-    <MediaCardFrame
+    <>
+      <MediaCardFrame
       width={coverWidth}
       height={coverHeight}
       onClick={handleCardClick}
@@ -214,5 +258,7 @@ export default function CollapsedSeriesCard(props: CollapsedSeriesCardProps) {
         />
       }
     />
+      {partsModal}
+    </>
   )
 }
