@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import MobileConnectCard from '@/features/auth/components/MobileConnectCard'
-import { getCurrentUser } from '@/shared/lib/api'
+import { getCurrentUser, getMyStorage } from '@/shared/lib/api'
 import { getTypeSafeTranslations } from '@/shared/lib/getTypeSafeTranslations'
 import { getTheme } from '@/shared/lib/theme'
 import Btn from '@/shared/ui/Btn'
@@ -39,6 +39,19 @@ export default async function AccountPage() {
   }
 
   const user = currentUser.user
+  const storage = await getMyStorage()
+
+  const formatBytes = (bytes: number) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB'
+    const units = ['B', 'KB', 'MB', 'GB', 'TB']
+    let value = bytes
+    let i = 0
+    while (value >= 1024 && i < units.length - 1) {
+      value /= 1024
+      i++
+    }
+    return `${value.toFixed(value >= 10 || i === 0 ? 0 : 1)} ${units[i]}`
+  }
 
   return (
     <div className="mx-auto w-full max-w-xl p-8">
@@ -59,6 +72,27 @@ export default async function AccountPage() {
         <div className="w-full">
           <ThemeSelector value={currentTheme} label={t('LabelTheme')} />
         </div>
+        {storage && (
+          <div className="w-full">
+            <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
+              <span>Storage</span>
+              <span>
+                {formatBytes(storage.usedBytes)} of {formatBytes(storage.quotaBytes)}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+              <div
+                className={`h-full rounded-full ${storage.isOver ? 'bg-red-500' : storage.usedRatio > 0.8 ? 'bg-amber-500' : 'bg-accent'}`}
+                style={{ width: `${Math.round(Math.min(1, storage.usedRatio) * 100)}%` }}
+              />
+            </div>
+            {storage.isOver && (
+              <p className="mt-1 text-xs text-red-500">
+                Free storage is full — uploads are blocked until you upgrade.
+              </p>
+            )}
+          </div>
+        )}
         <div className="w-full pt-2">
           <MobileConnectCard />
         </div>
