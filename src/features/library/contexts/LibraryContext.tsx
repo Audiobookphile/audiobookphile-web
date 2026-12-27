@@ -44,7 +44,9 @@ const DEFAULT_PER_LIBRARY_SETTINGS: PerLibrarySettings = {
 }
 
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
-  collapseSeries: false,
+  // Multi-part books (discs / volumes / parts, plus series) arrive as one
+  // card by default; the shelf menu can still expand them.
+  collapseSeries: true,
   collapseBookSeries: false,
   showSubtitles: false,
 }

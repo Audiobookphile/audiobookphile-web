@@ -229,6 +229,15 @@ export interface CollapsedSeries {
   seriesSequenceList?: string
 }
 
+/** One sibling of a collapsed multi-part book (disc, volume, part). */
+export interface CollapsedGroupItem {
+  id: string
+  title: string
+  numTracks: number
+  duration: number
+  sequence: string | null
+}
+
 export interface Collection {
   id: string
   name: string
@@ -566,6 +575,8 @@ export interface LibraryItem {
   numEpisodesIncomplete?: number // included in some contexts
   recentEpisode?: PodcastEpisode // included in some contexts (podcasts only)
   collapsedSeries?: CollapsedSeries // included when collapseseries=1
+  /** The sibling books of a collapsed card (discs / volumes / parts). */
+  groupedItems?: CollapsedGroupItem[]
 }
 
 export interface BookLibraryItem extends LibraryItem {
