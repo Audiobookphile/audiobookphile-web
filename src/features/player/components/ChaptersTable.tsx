@@ -4,6 +4,7 @@ import { Share2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useGlobalToast } from '@/shared/contexts/ToastContext'
 import { useUser } from '@/shared/contexts/UserContext'
+import { useMediaContext } from '@/features/player/contexts/MediaContext'
 import { useTypeSafeTranslations } from '@/shared/hooks/useTypeSafeTranslations'
 import { copyChapterTimestampLink } from '@/shared/lib/chapterLink'
 import { secondsToTimestamp } from '@/shared/lib/datefns'
@@ -35,14 +36,20 @@ export default function ChaptersTable({
     setExpanded(keepOpen || expandedProp)
   }, [keepOpen, expandedProp])
 
-  const handleGoToTimestamp = useCallback((time: number) => {
-    // TODO: Implement playback at timestamp
-    // Original functionality:
-    // - Check if media is currently streaming
-    // - If streaming: emit play-item event with startTime
-    // - If not streaming: show confirmation prompt, then emit play-item event with startTime
-    console.log('Go to timestamp:', time)
-  }, [])
+  const { playItem, libraryItemIdStreaming, playerHandler } = useMediaContext()
+
+  const handleGoToTimestamp = useCallback(
+    (time: number) => {
+      // Already playing this book: jump the existing session. Otherwise start
+      // it at the chapter's start time.
+      if (libraryItemIdStreaming === libraryItem.id) {
+        playerHandler.controls.seek(time)
+      } else {
+        void playItem({ libraryItem, startTime: time })
+      }
+    },
+    [libraryItemIdStreaming, libraryItem, playItem, playerHandler]
+  )
 
   const columns = useMemo(
     () => [
