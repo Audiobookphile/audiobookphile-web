@@ -160,7 +160,7 @@ export default function CollapsedSeriesCard(props: CollapsedSeriesCardProps) {
         <div className="max-h-[70vh] w-[min(32rem,90vw)] overflow-y-auto p-4">
           <h2 className="mb-3 truncate text-lg font-semibold">{collapsedSeries?.name}</h2>
           <ul className="flex flex-col gap-1">
-            {groupedItems!.map((part, partIndex) => (
+            {groupedItems.map((part, partIndex) => (
               <li key={part.id}>
                 <button
                   type="button"
