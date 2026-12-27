@@ -75,6 +75,28 @@ export const getCurrentUser = cache(async (): Promise<UserLoginResponse | null> 
   }
 })
 
+export interface MyStorageUsage {
+  usedBytes: number
+  quotaBytes: number
+  remainingBytes: number
+  usedRatio: number
+  isOver: boolean
+}
+
+/**
+ * Per-user storage usage vs the 1 GB free allowance (`GET /api/me/storage`).
+ * Null when the endpoint is unavailable (older backend) so the account page
+ * can simply skip the section.
+ */
+export const getMyStorage = cache(async (): Promise<MyStorageUsage | null> => {
+  try {
+    return await apiRequest<MyStorageUsage>('/api/me/storage', { method: 'GET' })
+  } catch (err) {
+    console.error('[users] getMyStorage failed:', err)
+    return null
+  }
+})
+
 export const getServerStatus = cache(async (): Promise<ServerStatus> => {
   return apiRequest<ServerStatus>('/status')
 })
