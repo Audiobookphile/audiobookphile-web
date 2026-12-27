@@ -6,6 +6,7 @@ import { getTheme } from '@/shared/lib/theme'
 import Btn from '@/shared/ui/Btn'
 import TextInput from '@/shared/ui/TextInput'
 import DeleteAccountBtn from './DeleteAccountBtn'
+import UpgradeStorageButton from './UpgradeStorageButton'
 import LogoutBtn from './LogoutBtn'
 import ThemeSelector from './ThemeSelector'
 import UserLanguageSelector from './UserLanguageSelector'
@@ -91,6 +92,9 @@ export default async function AccountPage() {
                 Free storage is full — uploads are blocked until you upgrade.
               </p>
             )}
+            <div className="mt-2">
+              <UpgradeStorageButton label={storage.isOver ? 'Upgrade to unlock uploads' : 'Upgrade storage'} />
+            </div>
           </div>
         )}
         <div className="w-full pt-2">
