@@ -36,6 +36,17 @@ export default function LibrarySettingsTab({ settings, mediaType, onSettingsChan
     { text: t('LabelSettingsLibraryMarkAsFinishedPercentComplete'), value: 'percent-complete' },
   ]
 
+  const podcastSearchRegionItems: DropdownItem[] = [
+    { text: 'United States', value: 'US' },
+    { text: 'United Kingdom', value: 'GB' },
+    { text: 'Canada', value: 'CA' },
+    { text: 'Australia', value: 'AU' },
+    { text: 'New Zealand', value: 'NZ' },
+    { text: 'Ireland', value: 'IE' },
+    { text: 'India', value: 'IN' },
+    { text: 'South Africa', value: 'ZA' },
+  ]
+
   const handleMarkAsFinishedModeChange = (value: string | number) => {
     const mode = value as MarkAsFinishedMode
     if (mode === 'time-remaining') {
@@ -132,7 +143,17 @@ export default function LibrarySettingsTab({ settings, mediaType, onSettingsChan
         )}
       </div>
 
-      {/* TODO: Podcast search region */}
+      {!isBookLibrary && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <Dropdown
+            label="Podcast search region"
+            items={podcastSearchRegionItems}
+            value={settings.podcastSearchRegion ?? 'US'}
+            onChange={(value) => handleSettingChanged('podcastSearchRegion', String(value))}
+            className="min-w-xs"
+          />
+        </div>
+      )}
 
       {/* Mark media item as finished when */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
