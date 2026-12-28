@@ -15,7 +15,7 @@ export default function UpgradeStorageButton({ label = 'Upgrade storage' }: { la
       if (res.url) {
         window.location.href = res.url
       } else {
-        setError(res.error ?? 'Billing is not configured')
+        setError(res.error ?? 'Storage upgrades are coming soon')
       }
     })
   }
