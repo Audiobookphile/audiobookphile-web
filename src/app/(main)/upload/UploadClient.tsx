@@ -22,6 +22,12 @@ interface LibraryClientProps {
   libraries: Library[]
 }
 
+/** The upload finalize endpoint answers 402 STORAGE_PAYWALL with a message. */
+function isStorageQuotaError(message?: string): boolean {
+  if (!message) return false
+  return /storage|1 ?gb|quota/i.test(message)
+}
+
 export default function UploadClient({ libraries }: LibraryClientProps) {
   const {
     t,
@@ -333,6 +339,13 @@ export default function UploadClient({ libraries }: LibraryClientProps) {
                   <Alert type="error" autoFocus={false}>
                     <p>{t('MessageUploaderItemFailed')}</p>
                     {item.uploadError && <p className="mt-1 text-xs opacity-75">{item.uploadError}</p>}
+                    {isStorageQuotaError(item.uploadError) && (
+                      <p className="mt-2 text-xs">
+                        <Btn to="/account" size="small" color="bg-accent">
+                          Upgrade storage
+                        </Btn>
+                      </p>
+                    )}
                   </Alert>
                 )}
               </>
