@@ -38,6 +38,15 @@ export default function SupportPage() {
           </div>
 
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 backdrop-blur-md space-y-3">
+            <h2 className="text-xl font-bold text-white">Storage &amp; Plans</h2>
+            <p>
+              Every account includes <strong>1 GB of free storage</strong> for the audio you upload. Your usage is shown on the{' '}
+              <Link href="/account" className="text-sky-400 hover:text-sky-300 underline underline-offset-4">Account page</Link>.
+              When the free allowance is full, uploads pause until you free up space or upgrade to a larger plan from that page.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 backdrop-blur-md space-y-3">
             <h2 className="text-xl font-bold text-white">Need Further Assistance?</h2>
             <p>
               For bug reports, feature suggestions, or account help, email our support team directly at{' '}
