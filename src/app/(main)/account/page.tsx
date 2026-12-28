@@ -7,6 +7,7 @@ import Btn from '@/shared/ui/Btn'
 import TextInput from '@/shared/ui/TextInput'
 import DeleteAccountBtn from './DeleteAccountBtn'
 import UpgradeStorageButton from './UpgradeStorageButton'
+import ManageBillingButton from './ManageBillingButton'
 import LogoutBtn from './LogoutBtn'
 import ThemeSelector from './ThemeSelector'
 import UserLanguageSelector from './UserLanguageSelector'
@@ -18,7 +19,8 @@ export const dynamic = 'force-dynamic'
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams?: Promise<{ billing?: string }> }) {
+  const billingResult = (await searchParams)?.billing
   let currentUser
   try {
     currentUser = await getCurrentUser()
@@ -73,10 +75,18 @@ export default async function AccountPage() {
         <div className="w-full">
           <ThemeSelector value={currentTheme} label={t('LabelTheme')} />
         </div>
+        {billingResult === 'success' && (
+          <p className="w-full text-xs text-green-500">
+            Payment received — your storage upgrade is active. It may take a moment to appear.
+          </p>
+        )}
+        {billingResult === 'cancel' && (
+          <p className="w-full text-xs text-foreground-muted">Checkout cancelled — your plan is unchanged.</p>
+        )}
         {storage && (
           <div className="w-full">
             <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
-              <span>Storage</span>
+              <span>Storage ({storage.quotaBytes > 1024 * 1024 * 1024 ? 'Pro' : 'Free'})</span>
               <span>
                 {formatBytes(storage.usedBytes)} of {formatBytes(storage.quotaBytes)}
               </span>
@@ -93,8 +103,15 @@ export default async function AccountPage() {
               </p>
             )}
             <div className="mt-2">
-              <UpgradeStorageButton label={storage.isOver ? 'Upgrade to unlock uploads' : 'Upgrade storage'} />
+              {storage.quotaBytes > 1024 * 1024 * 1024 ? (
+                <ManageBillingButton />
+              ) : (
+                <UpgradeStorageButton label={storage.isOver ? 'Upgrade to unlock uploads' : 'Upgrade storage'} />
+              )}
             </div>
+            {storage.quotaBytes <= 1024 * 1024 * 1024 && !storage.isOver && (
+              <p className="mt-1 text-xs text-foreground-muted">Free plan includes 1 GB of storage.</p>
+            )}
           </div>
         )}
         <div className="w-full pt-2">
