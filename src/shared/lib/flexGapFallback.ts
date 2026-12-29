@@ -73,31 +73,46 @@ function scheduleSweep() {
   })
 }
 
+/**
+ * The sweep rewrites inline styles on React-managed nodes, so it must only run
+ * after hydration has settled — otherwise React reports a hydration mismatch
+ * for the elements it touches. Wait for the load event plus a macrotask, then
+ * start observing.
+ */
+function afterHydration(run: () => void): void {
+  const start = () => window.setTimeout(run, 0)
+  if (document.readyState === 'complete') start()
+  else window.addEventListener('load', start, { once: true })
+}
+
 export function installFlexGapFallback(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   if (typeof document.body === 'undefined') return
-  try {
-    if (supportsFlexGap()) return
-  } catch {
-    return
-  }
 
-  scheduleSweep()
-
-  const observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      if (mutation.addedNodes.length > 0 || mutation.type === 'attributes') {
-        scheduleSweep()
-        return
-      }
+  afterHydration(() => {
+    try {
+      if (supportsFlexGap()) return
+    } catch {
+      return
     }
-  })
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['class', 'style'],
-  })
 
-  window.addEventListener('resize', scheduleSweep)
+    scheduleSweep()
+
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.addedNodes.length > 0 || mutation.type === 'attributes') {
+          scheduleSweep()
+          return
+        }
+      }
+    })
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    })
+
+    window.addEventListener('resize', scheduleSweep)
+  })
 }
