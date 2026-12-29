@@ -1,4 +1,4 @@
-import { getLibraries } from '@/shared/lib/api'
+import { getLibraries, getMyStorage } from '@/shared/lib/api'
 import UploadClient from './UploadClient'
 
 export const dynamic = 'force-dynamic'
@@ -16,5 +16,9 @@ export default async function UploadPage() {
   } catch {
     libraries = []
   }
-  return <UploadClient libraries={libraries} />
+  // Per-user storage usage against the 1 GB free allowance — the upload page
+  // is where users hit the paywall, so the meter belongs here too.
+  const storage = await getMyStorage()
+
+  return <UploadClient libraries={libraries} storage={storage} />
 }

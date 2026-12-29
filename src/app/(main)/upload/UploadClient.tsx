@@ -15,11 +15,25 @@ import Tooltip from '@/shared/ui/Tooltip'
 import Alert from '@/shared/widgets/Alert'
 import DragDrop from '@/shared/widgets/DragDrop'
 import FilePicker from '@/shared/widgets/FilePicker'
+import type { MyStorageUsage } from '@/shared/lib/api/users'
 import type { Library } from '@/types/api'
 import { useUploader } from './useUploader'
 
 interface LibraryClientProps {
   libraries: Library[]
+  storage?: MyStorageUsage | null
+}
+
+function formatStorageBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let i = 0
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024
+    i++
+  }
+  return `${value.toFixed(value >= 10 || i === 0 ? 0 : 1)} ${units[i]}`
 }
 
 /** The upload finalize endpoint answers 402 STORAGE_PAYWALL with a message. */
@@ -28,7 +42,7 @@ function isStorageQuotaError(message?: string): boolean {
   return /storage|1 ?gb|quota/i.test(message)
 }
 
-export default function UploadClient({ libraries }: LibraryClientProps) {
+export default function UploadClient({ libraries, storage }: LibraryClientProps) {
   const {
     t,
     bookProviders,
@@ -76,6 +90,33 @@ export default function UploadClient({ libraries }: LibraryClientProps) {
       onDragEnd={preventDef}
       onDrop={preventDef}
     >
+      {storage && (
+        <div className="w-full rounded-xl border border-border bg-surface/40 p-3">
+          <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
+            <span>
+              Storage{storage.quotaBytes > 1024 * 1024 * 1024 ? ' (Pro)' : ' (Free)'}
+            </span>
+            <span>
+              {formatStorageBytes(storage.usedBytes)} of {formatStorageBytes(storage.quotaBytes)}
+            </span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className={`h-full rounded-full ${storage.isOver ? 'bg-red-500' : storage.usedRatio > 0.8 ? 'bg-amber-500' : 'bg-accent'}`}
+              style={{ width: `${Math.round(Math.min(1, storage.usedRatio) * 100)}%` }}
+            />
+          </div>
+          {storage.isOver && (
+            <p className="mt-1 text-xs text-red-500">
+              Storage is full — new uploads will be rejected until space is freed or the plan is upgraded.{' '}
+              <Btn to="/account" size="small" color="bg-accent" className="ms-1">
+                Upgrade storage
+              </Btn>
+            </p>
+          )}
+        </div>
+      )}
+
       {/* First row: Library, Folder, Media Type */}
       <div className="flex flex-wrap items-end gap-4">
         <div className="min-w-[200px] flex-1">
