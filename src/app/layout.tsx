@@ -35,6 +35,7 @@ export const metadata: Metadata = {
 
 import { PostHogProvider } from '@/shared/PostHogProvider'
 import { ServiceWorkerRegistrar } from '@/shared/ServiceWorkerRegistrar'
+import LegacyBrowserShim from '@/shared/components/LegacyBrowserShim'
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <SentryErrorBoundary componentName="RootLayout">
                     <ErrorBoundary title="Audiobookphile Error">
                       <Providers>{children}</Providers>
+                      <LegacyBrowserShim />
                       <ServiceWorkerRegistrar />
                     </ErrorBoundary>
                   </SentryErrorBoundary>
