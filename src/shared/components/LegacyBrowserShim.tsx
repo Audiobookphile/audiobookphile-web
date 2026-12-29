@@ -11,6 +11,7 @@
  */
 
 import { useEffect } from 'react'
+import { installFlexGapFallback } from '@/shared/lib/flexGapFallback'
 
 type ResizeObserverLike = {
   observe: (target: Element) => void
@@ -121,6 +122,7 @@ export default function LegacyBrowserShim() {
       installResizeObserver()
       installIntersectionObserver()
       installCryptoRandomUUID()
+      installFlexGapFallback()
     } catch {
       // Shims are best-effort; never break the app for a missing API.
     }
