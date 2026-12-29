@@ -101,7 +101,7 @@ function installCryptoRandomUUID() {
   const c = typeof crypto !== 'undefined' ? (crypto as Crypto & { randomUUID?: () => string }) : undefined
   if (!c || typeof c.randomUUID === 'function') return
 
-  c.randomUUID = function randomUUID(): string {
+  ;(c as unknown as { randomUUID: () => string }).randomUUID = function randomUUID(): string {
     const bytes = new Uint8Array(16)
     if (typeof c.getRandomValues === 'function') {
       c.getRandomValues(bytes)
