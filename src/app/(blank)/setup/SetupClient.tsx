@@ -143,7 +143,7 @@ export default function SetupClient() {
         </p>
 
         {/* Diagnostic Badges */}
-        <div className="mb-6 space-y-2 rounded-xl border border-border/40 bg-surface-base/60 p-4 backdrop-blur-md">
+        <div className="mb-6 space-y-2 rounded-xl border border-border/40 bg-glass-bg/70 p-4 backdrop-blur-md">
           <div className="flex items-center justify-between text-xs pb-2 border-b border-border/20">
             <span className="font-semibold uppercase tracking-wider text-foreground-muted">System Diagnostics</span>
             <button

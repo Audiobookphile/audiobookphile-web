@@ -88,7 +88,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: Pro
           <p className="w-full text-xs text-foreground-muted">Checkout cancelled — your plan is unchanged.</p>
         )}
         {storage && (
-          <div className="w-full rounded-xl border border-border p-4">
+          <div className="w-full rounded-xl border border-border bg-glass-bg/70 p-4 backdrop-blur-md">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">Storage</span>
