@@ -8,6 +8,7 @@ import TextInput from '@/shared/ui/TextInput'
 import DeleteAccountBtn from './DeleteAccountBtn'
 import UpgradeStorageButton from './UpgradeStorageButton'
 import ManageBillingButton from './ManageBillingButton'
+import BillingSuccessRefresher from './BillingSuccessRefresher'
 import LogoutBtn from './LogoutBtn'
 import ThemeSelector from './ThemeSelector'
 import UserLanguageSelector from './UserLanguageSelector'
@@ -76,42 +77,58 @@ export default async function AccountPage({ searchParams }: { searchParams?: Pro
           <ThemeSelector value={currentTheme} label={t('LabelTheme')} />
         </div>
         {billingResult === 'success' && (
-          <p className="w-full text-xs text-green-500">
-            Payment received — your storage upgrade is active. It may take a moment to appear.
-          </p>
+          <>
+            <BillingSuccessRefresher />
+            <p className="w-full text-xs text-green-500">
+              Payment received — your storage upgrade is active. It may take a moment to appear.
+            </p>
+          </>
         )}
         {billingResult === 'cancel' && (
           <p className="w-full text-xs text-foreground-muted">Checkout cancelled — your plan is unchanged.</p>
         )}
         {storage && (
-          <div className="w-full">
-            <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
-              <span>Storage ({storage.quotaBytes > 1024 * 1024 * 1024 ? 'Pro' : 'Free'})</span>
-              <span>
+          <div className="w-full rounded-xl border border-border p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-foreground">Storage</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    storage.quotaBytes > 1024 * 1024 * 1024
+                      ? 'bg-accent/15 text-accent'
+                      : 'bg-border text-foreground-muted'
+                  }`}
+                >
+                  {storage.quotaBytes > 1024 * 1024 * 1024 ? 'Pro' : 'Free'}
+                </span>
+              </div>
+              <span className="text-xs text-foreground-muted">
                 {formatBytes(storage.usedBytes)} of {formatBytes(storage.quotaBytes)}
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-border">
               <div
-                className={`h-full rounded-full ${storage.isOver ? 'bg-red-500' : storage.usedRatio > 0.8 ? 'bg-amber-500' : 'bg-accent'}`}
+                className={`h-full rounded-full transition-[width] duration-500 ${storage.isOver ? 'bg-red-500' : storage.usedRatio > 0.8 ? 'bg-amber-500' : 'bg-accent'}`}
                 style={{ width: `${Math.round(Math.min(1, storage.usedRatio) * 100)}%` }}
               />
             </div>
-            {storage.isOver && (
-              <p className="mt-1 text-xs text-red-500">
-                Free storage is full — uploads are blocked until you upgrade.
+            {storage.isOver ? (
+              <p className="mt-2 text-xs text-red-500">
+                Storage is full — uploads are blocked until you upgrade.
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-foreground-muted">
+                {formatBytes(storage.remainingBytes)} free remaining
+                {storage.quotaBytes <= 1024 * 1024 * 1024 ? ' on the free plan' : ''}.
               </p>
             )}
-            <div className="mt-2">
+            <div className="mt-3">
               {storage.quotaBytes > 1024 * 1024 * 1024 ? (
                 <ManageBillingButton />
               ) : (
                 <UpgradeStorageButton label={storage.isOver ? 'Upgrade to unlock uploads' : 'Upgrade storage'} />
               )}
             </div>
-            {storage.quotaBytes <= 1024 * 1024 * 1024 && !storage.isOver && (
-              <p className="mt-1 text-xs text-foreground-muted">Free plan includes 1 GB of storage.</p>
-            )}
           </div>
         )}
         <div className="w-full pt-2">

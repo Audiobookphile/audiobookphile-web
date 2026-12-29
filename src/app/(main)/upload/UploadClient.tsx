@@ -91,7 +91,7 @@ export default function UploadClient({ libraries, storage }: LibraryClientProps)
       onDrop={preventDef}
     >
       {storage && (
-        <div className="w-full rounded-xl border border-border bg-surface/40 p-3">
+        <div className="w-full rounded-xl border border-border p-3">
           <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
             <span>
               Storage{storage.quotaBytes > 1024 * 1024 * 1024 ? ' (Pro)' : ' (Free)'}
