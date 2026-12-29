@@ -57,7 +57,7 @@ function installResizeObserver() {
       if (this.targets.size === 0) return
       const entries = Array.from(this.targets).map((target) => ({
         target,
-        contentRect: target.getBoundingClientRect() as DOMRectReadOnly,
+        contentRect: target.getBoundingClientRect(),
       }))
       this.cb(entries, this)
     }
