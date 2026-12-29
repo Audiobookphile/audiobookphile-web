@@ -393,8 +393,17 @@ export default function UploadClient({ libraries, storage }: LibraryClientProps)
             </div>
           ))}
           {uploadItems.length > 0 && !uploadFinished && (
-            <div className="flex w-full justify-end">
-              <Btn disabled={uploadProcessing} color="bg-success" onClick={handleStartUpload}>
+            <div className="flex w-full items-center justify-end gap-3">
+              {storage?.isOver && (
+                <span className="text-xs text-red-500">
+                  Storage is full — free some space or upgrade to upload.
+                </span>
+              )}
+              <Btn
+                disabled={uploadProcessing || Boolean(storage?.isOver)}
+                color="bg-success"
+                onClick={handleStartUpload}
+              >
                 {t('ButtonUpload')}
               </Btn>
             </div>
