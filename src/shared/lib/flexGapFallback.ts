@@ -1,18 +1,38 @@
 /**
- * Flexbox `gap` fallback for embedding engines older than Chromium 84
- * (Tesla MCU2 runs ~79, in-car Chromium builds lag). Those engines ignore
- * `gap` on `display:flex` containers, so every Tailwind `gap-*` collapses and
- * the layout loses its spacing.
+ * Flexbox `gap` fallback for engines older than Chromium 84 (Tesla MCU2 runs
+ * ~79, in-car Chromium builds lag). Those engines ignore `gap` on
+ * `display:flex` containers, so every Tailwind `gap-*` collapses and the layout
+ * loses its spacing.
  *
- * The fix is a runtime rewrite: for each flex container whose computed gap is
- * non-zero, set a margin on its children (idempotent — the same value is
- * written each pass, so re-runs are safe).
+ * Implemented purely as CSS through a constructable stylesheet
+ * (`document.adoptedStyleSheets`) — no DOM nodes are added or attributes
+ * rewritten, so React hydration can never see the change.
  */
 
-type GapStyle = {
-  rowGap?: string
-  columnGap?: string
-  gap?: string
+/** Tailwind spacing steps that appear as gap utilities in this app. */
+const SPACING_STEPS = [
+  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 24,
+]
+
+function buildCss(): string {
+  const rules: string[] = []
+  for (const step of SPACING_STEPS) {
+    const value = `calc(var(--spacing) * ${step})`
+    // row direction (default): horizontal margin between siblings
+    rules.push(
+      `.flex[class~="gap-${step}"]>*+*,.inline-flex[class~="gap-${step}"]>*+*{margin-left:${value}}`,
+    )
+    rules.push(
+      `.flex-col[class~="gap-${step}"]>*+*{margin-top:${value}}`,
+    )
+    rules.push(
+      `.flex[class~="gap-x-${step}"]>*+*, .inline-flex[class~="gap-x-${step}"]>*+*{margin-left:${value}}`,
+    )
+    rules.push(
+      `.flex[class~="gap-y-${step}"]>*+*, .inline-flex[class~="gap-y-${step}"]>*+*{margin-top:${value}}`,
+    )
+  }
+  return rules.join('')
 }
 
 function supportsFlexGap(): boolean {
@@ -27,92 +47,14 @@ function supportsFlexGap(): boolean {
   return supported
 }
 
-function isElement(node: Node): node is HTMLElement {
-  return node.nodeType === 1
-}
-
-function applyGapToElement(el: HTMLElement) {
-  const style = window.getComputedStyle(el)
-  if (!/flex/.test(style.display)) return
-
-  const s = style as CSSStyleDeclaration & GapStyle
-  const rowGap = parseFloat(s.rowGap || s.gap || '0') || 0
-  const columnGap = parseFloat(s.columnGap || s.gap || '0') || 0
-  const isColumn = /column/.test(style.flexDirection)
-
-  const children = Array.from(el.children).filter(isElement)
-  children.forEach((child, index) => {
-    const first = index === 0
-    if (isColumn) {
-      child.style.marginTop = first ? '' : `${rowGap}px`
-    } else {
-      child.style.marginLeft = first ? '' : `${columnGap}px`
-    }
-  })
-}
-
-let scheduled = false
-
-function sweep(root: ParentNode = document.body) {
-  if (!root) return
-  if (root instanceof HTMLElement) applyGapToElement(root)
-  const elements = root.querySelectorAll<HTMLElement>('*')
-  for (let i = 0; i < elements.length; i++) applyGapToElement(elements[i])
-}
-
-function scheduleSweep() {
-  if (scheduled) return
-  scheduled = true
-  window.requestAnimationFrame(() => {
-    scheduled = false
-    try {
-      sweep()
-    } catch {
-      // Never let a compatibility pass break the UI.
-    }
-  })
-}
-
-/**
- * The sweep rewrites inline styles on React-managed nodes, so it must only run
- * after hydration has settled — otherwise React reports a hydration mismatch
- * for the elements it touches. Wait for the load event plus a macrotask, then
- * start observing.
- */
-function afterHydration(run: () => void): void {
-  const start = () => window.setTimeout(run, 0)
-  if (document.readyState === 'complete') start()
-  else window.addEventListener('load', start, { once: true })
-}
-
 export function installFlexGapFallback(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
-  if (typeof document.body === 'undefined') return
-
-  afterHydration(() => {
-    try {
-      if (supportsFlexGap()) return
-    } catch {
-      return
-    }
-
-    scheduleSweep()
-
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (mutation.addedNodes.length > 0 || mutation.type === 'attributes') {
-          scheduleSweep()
-          return
-        }
-      }
-    })
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style'],
-    })
-
-    window.addEventListener('resize', scheduleSweep)
-  })
+  try {
+    if (supportsFlexGap()) return
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(buildCss())
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+  } catch {
+    // Constructable stylesheets are optional; skip on engines without them.
+  }
 }
