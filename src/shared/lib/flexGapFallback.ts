@@ -14,7 +14,7 @@ const SPACING_STEPS = [
   0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 24,
 ]
 
-function buildCss(): string {
+export function buildFlexGapCss(): string {
   const rules: string[] = []
   for (const step of SPACING_STEPS) {
     const value = `calc(var(--spacing) * ${step})`
@@ -52,7 +52,7 @@ export function installFlexGapFallback(): void {
   try {
     if (supportsFlexGap()) return
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync(buildCss())
+    sheet.replaceSync(buildFlexGapCss())
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
   } catch {
     // Constructable stylesheets are optional; skip on engines without them.
