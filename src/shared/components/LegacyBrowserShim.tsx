@@ -12,6 +12,7 @@
 
 import { useEffect } from 'react'
 import { installFlexGapFallback } from '@/shared/lib/flexGapFallback'
+import { installBackdropFilterFallback } from '@/shared/lib/backdropFilterFallback'
 
 type ResizeObserverLike = {
   observe: (target: Element) => void
@@ -123,6 +124,7 @@ export default function LegacyBrowserShim() {
       installIntersectionObserver()
       installCryptoRandomUUID()
       installFlexGapFallback()
+      installBackdropFilterFallback()
     } catch {
       // Shims are best-effort; never break the app for a missing API.
     }
