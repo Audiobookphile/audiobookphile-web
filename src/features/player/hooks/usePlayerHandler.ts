@@ -594,20 +594,34 @@ export function usePlayerHandler(): UsePlayerHandlerReturn {
       return
     }
 
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: displayTitle,
-      artist: displayAuthor || 'Audiobookphile',
-      album: currentChapter?.title || displayTitle,
-    })
+    if (typeof MediaMetadata === 'function') {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: displayTitle,
+          artist: displayAuthor || 'Audiobookphile',
+          album: currentChapter?.title || displayTitle,
+        })
+      } catch {
+        // Older in-car browsers may reject partial MediaMetadata
+      }
+    }
 
-    navigator.mediaSession.setActionHandler('play', () => playerRef.current?.play())
-    navigator.mediaSession.setActionHandler('pause', () => playerRef.current?.pause())
-    navigator.mediaSession.setActionHandler('stop', () => playerRef.current?.pause())
-    navigator.mediaSession.setActionHandler('seekbackward', () => jumpBackward())
-    navigator.mediaSession.setActionHandler('seekforward', () => jumpForward())
-    navigator.mediaSession.setActionHandler('previoustrack', () => jumpToPreviousChapter())
-    navigator.mediaSession.setActionHandler('nexttrack', () => jumpToNextChapter())
-    navigator.mediaSession.setActionHandler('seekto', (details) => {
+    const safeSetAction = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler)
+      } catch {
+        // Unsupported actions (e.g. 'seekto' on Chromium 79 / Tesla MCU2) are safely ignored
+      }
+    }
+
+    safeSetAction('play', () => playerRef.current?.play())
+    safeSetAction('pause', () => playerRef.current?.pause())
+    safeSetAction('stop', () => playerRef.current?.pause())
+    safeSetAction('seekbackward', () => jumpBackward())
+    safeSetAction('seekforward', () => jumpForward())
+    safeSetAction('previoustrack', () => jumpToPreviousChapter())
+    safeSetAction('nexttrack', () => jumpToNextChapter())
+    safeSetAction('seekto', (details) => {
       if (typeof details.seekTime === 'number') {
         seek(details.seekTime)
       }
