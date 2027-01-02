@@ -334,22 +334,36 @@ export default function SharePlayer({ slug, startTime: startTimeParam }: SharePl
   useEffect(() => {
     if (!playbackSession || !('mediaSession' in navigator)) return
 
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: playbackSession.displayTitle || 'No title',
-      artist: playbackSession.displayAuthor || 'Unknown',
-      artwork: playbackSession.coverPath ? [{ src: coverUrl }] : [],
-    })
+    if (typeof MediaMetadata === 'function') {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: playbackSession.displayTitle || 'No title',
+          artist: playbackSession.displayAuthor || 'Unknown',
+          artwork: playbackSession.coverPath ? [{ src: coverUrl }] : [],
+        })
+      } catch {
+        // Older in-car browsers may reject partial MediaMetadata
+      }
+    }
 
-    navigator.mediaSession.setActionHandler('play', play)
-    navigator.mediaSession.setActionHandler('pause', pause)
-    navigator.mediaSession.setActionHandler('stop', pause)
-    navigator.mediaSession.setActionHandler('seekbackward', jumpBackward)
-    navigator.mediaSession.setActionHandler('seekforward', jumpForward)
-    navigator.mediaSession.setActionHandler('seekto', (e) => {
+    const safeSetAction = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler)
+      } catch {
+        // Unsupported actions (e.g. 'seekto' on Chromium 79 / Tesla MCU2) are safely ignored
+      }
+    }
+
+    safeSetAction('play', play)
+    safeSetAction('pause', pause)
+    safeSetAction('stop', pause)
+    safeSetAction('seekbackward', jumpBackward)
+    safeSetAction('seekforward', jumpForward)
+    safeSetAction('seekto', (e) => {
       if (e.seekTime != null && !isNaN(e.seekTime)) seek(e.seekTime)
     })
-    navigator.mediaSession.setActionHandler('previoustrack', jumpBackward)
-    navigator.mediaSession.setActionHandler('nexttrack', jumpForward)
+    safeSetAction('previoustrack', jumpBackward)
+    safeSetAction('nexttrack', jumpForward)
   }, [playbackSession, coverUrl, play, pause, jumpBackward, jumpForward, seek])
 
   // Update media session playback state

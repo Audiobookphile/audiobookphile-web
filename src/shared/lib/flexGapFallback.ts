@@ -40,6 +40,8 @@ function supportsFlexGap(): boolean {
   probe.style.display = 'flex'
   probe.style.flexDirection = 'column'
   probe.style.rowGap = '1px'
+  // Two children are required so rowGap actually adds 1px of vertical space.
+  probe.appendChild(document.createElement('div'))
   probe.appendChild(document.createElement('div'))
   document.body.appendChild(probe)
   const supported = probe.scrollHeight === 1
@@ -51,9 +53,21 @@ export function installFlexGapFallback(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   try {
     if (supportsFlexGap()) return
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(buildFlexGapCss())
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    const css = buildFlexGapCss()
+    if (typeof CSSStyleSheet !== 'undefined' && 'adoptedStyleSheets' in document) {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(css)
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+      return
+    }
+    // Older WebKit (e.g. Tesla MCU1 WebKit 538) lacks constructable stylesheets.
+    // Append a single <style> element to <head> without mutating React-managed DOM.
+    if (document.head && !document.getElementById('abp-flex-gap-fallback')) {
+      const style = document.createElement('style')
+      style.id = 'abp-flex-gap-fallback'
+      style.textContent = css
+      document.head.appendChild(style)
+    }
   } catch {
     // Constructable stylesheets are optional; skip on engines without them.
   }
